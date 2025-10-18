@@ -1,0 +1,12 @@
+module respawn {
+    fn handle_respawn() {
+        // tag should be fine because we immediately remove it?
+        tag @s add JustDied
+        $:just_died/[@s] = 0
+        @spawn("10t", kill_respawned())
+    }
+    fn kill_respawned() {
+        @as("@p[tag=JustDied]", @at("@s", :update_self/kill_self()))
+        tag @p[tag=JustDied] remove JustDied
+    }
+}

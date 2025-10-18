@@ -1,0 +1,128 @@
+module setup {
+    fn groups() {
+        `persistentgroup remove 1`
+        `persistentgroup remove 2`
+        `persistentgroup remove 3`
+        `persistentgroup remove 4`
+        `persistentgroup remove 5`
+        `persistentgroup remove 6`
+        `persistentgroup remove 7`
+        `persistentgroup remove 8`
+        `persistentgroup remove 9`
+        `persistentgroup remove 10`
+        `persistentgroup remove 11`
+        `persistentgroup remove 12`
+        `persistentgroup remove BuildingA`
+        `persistentgroup remove BuildingB`
+        `persistentgroup remove BuildingC`
+        `persistentgroup remove BuildingD`
+        `persistentgroup remove BuildingE`
+        `persistentgroup remove BuildingF`
+
+        // Recreate groups
+        `persistentgroup add 1 isolated`
+        `persistentgroup add 2 isolated`
+        `persistentgroup add 3 isolated`
+        `persistentgroup add 4 isolated`
+        `persistentgroup add 5 isolated`
+        `persistentgroup add 6 isolated`
+        `persistentgroup add 7 isolated`
+        `persistentgroup add 8 isolated`
+        `persistentgroup add 9 isolated`
+        `persistentgroup add 10 isolated`
+        `persistentgroup add 11 isolated`
+        `persistentgroup add 12 isolated`
+        `persistentgroup add BuildingA isolated`
+        `persistentgroup add BuildingB isolated`
+        `persistentgroup add BuildingC isolated`
+        `persistentgroup add BuildingD isolated`
+        `persistentgroup add BuildingE isolated`
+        `persistentgroup add BuildingF isolated`
+    }
+    fn player($id) {
+        hotswap_player($id)
+
+        :update_self/revive_self()
+        give @s writable_book
+    }
+
+    fn player_sign(%id) {
+        if @is_block(~0, ~0, ~0, "#minecraft:all_signs") {
+            data modify block ~ ~ ~ front_text.messages set value ["", "&{%id}", {type:"selector","selector":"@p[scores={clocktower.player=&{%id}}]"}, ""]
+        }
+    }
+
+    fn assign_players() {
+        for $i in 1 to $:const/MaxCount {
+            $:test/player = $i
+            execute at @n[tag=SeatMarker,predicate=clocktower:player_marker] as @p[distance=..2] run &@{player($i)}
+        }
+        scoreboard objectives setdisplay sidebar clocktower.player
+        clear @a written_book[custom_data~{is_player_list:1b}]
+        @as("@a[predicate=clocktower:storyteller]", @at("@s", :update_books()))
+
+        @spawn("5t",:books/player_list())
+    }
+
+
+    fn hotswap_player($id) {
+        $:test/player = $id
+        @at("@n[tag=SeatMarker,predicate=clocktower:player_marker]",@as("@p[distance=..2]",{
+            $:player/[@s] = $id
+            @positioned(~-1, ~0, ~0, @inline(player_sign($id)))
+            @positioned(~1, ~0, ~0, @inline(player_sign($id)))
+            @positioned(~0, ~0, ~-1, @inline(player_sign($id)))
+            @positioned(~0, ~0, ~1, @inline(player_sign($id)))
+        }))
+    }
+
+    fn hotswap_all() {
+        :voting/full_reset()
+        // only affects signs ?
+        unassign_players()
+        for $i in 1 to $:const/MaxCount {
+            hotswap_player($i)
+        }
+        // fix up anything that would've broke
+        for $j in 1 to $:const/MaxCount {
+            $:test/player = $j
+
+            @at("@n[tag=VoteMarker,predicate=clocktower:player_marker]", @positioned(~0, ~-1, ~0, :voting/update_player_vote(false)))
+            @at("@n[tag=LeverMarker,predicate=clocktower:player_marker]", :voting/update_player_lever())
+
+            
+        }
+        clear @a written_book[custom_data~{is_player_list:1b}]
+        @as("@a[predicate=clocktower:storyteller]", @at("@s", :update_books()))
+        @spawn("5t", :books/player_list())
+    }
+
+    fn unassign_player(%player) {
+        if @check("block ~ ~ ~ #minecraft:all_signs") {
+            data modify block ~ ~ ~ front_text.messages set value ["", "%player","",""]
+        }
+    }
+    fn unassign_players() {
+        for $i in 1 to $:const/MaxCount {
+            $:test/player = $i
+            @at("@n[tag=SeatMarker,predicate=clocktower:player_marker]", {
+                @positioned(~-1, ~0, ~0, @inline(unassign_player($i)))
+                @positioned(~1, ~0, ~0, @inline(unassign_player($i)))
+                @positioned(~0, ~0, ~-1, @inline(unassign_player($i)))
+                @positioned(~0, ~0, ~1, @inline(unassign_player($i)))
+            })
+        }
+    }
+
+    fn hide_role_shulkers() {
+        kill @e[tag=RoleDisplay]
+    }
+
+    fn show_role_shulkers() {
+        kill @e[tag=RoleDisplay]
+        @at("@e[tag=RoleStorageMarker]", @align("xyz", {
+            summon minecraft:block_display ~0.2 ~0.2 ~0.2 {Tags:["RoleDisplay"],Glowing:1b,block_state:{Name:"minecraft:gold_block"},transformation:{right_rotation:[0f,0f,0f,1f],scale:[0.6f,0.6f,0.6f],left_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f]}}
+        }))
+    }
+
+}

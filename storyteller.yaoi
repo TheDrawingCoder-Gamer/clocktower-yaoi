@@ -1,0 +1,42 @@
+fn become_storyteller() {
+  $:storyteller/[*] = false
+  clear @a *[custom_data~{for_storyteller:1b}]
+  // no causing everything to go off at once
+  @as("@a", :triggers/unset_triggers())
+  @at("@s", {
+    gamemode adventure @a[distance=1..]
+  })
+  $:storyteller/[@s] = true
+  gamemode creative @s
+
+  $:player/[@s] = $:data/storyteller_id
+
+  :update_self/kill_self()
+  team join Storyteller
+  give @s minecraft:breeze_rod[consumable={consume_seconds:999999999,animation:"none"},food={nutrition:0,saturation:0,can_always_eat:true},custom_data={custom_id:"st_wand",for_storyteller:1b},item_name={text:"Selection Wand",color:"aqua"},enchantment_glint_override=true] 1
+  give @s minecraft:clock[consumable={consume_seconds:999999999,animation:"none"},food={nutrition:0,saturation:0,can_always_eat:true},custom_data={custom_id:"st_timer",for_storyteller:1b},item_name={text:"Day Phases/Timer",color:"aqua"},enchantment_glint_override=true] 1
+  give @s minecraft:feather[consumable={consume_seconds:999999999,animation:"none"},food={nutrition:0,saturation:0,can_always_eat:true},custom_data={custom_id:"st_context",for_storyteller:1b},item_name={text:"Context Menu",color:"aqua"},enchantment_glint_override=true] 1
+
+  update_books()
+  ghost/assign_storyteller_items()
+  scoreboard players display numberformat &{$:player/[@s]} fixed {"text":"ST","color":"blue"}
+  tellraw @s ["",{color:"gray",italic:true,text:"(ST): Only you can see lines starting with (ST)"}]
+
+  setup/groups()
+}
+
+fn swap_gamemode() {
+  $in_spectator = @check("entity @s[gamemode=spectator]")
+  //execute if entity @s[gamemode=spectator] run scoreboard players set &{$in_spectator} 1
+  if $in_spectator {
+    gamemode creative
+  } else {
+    gamemode spectator
+  }
+}
+
+fn update_books() {
+  clear @s minecraft:written_book[custom_data~{storyteller_book:1b}]
+
+  :books/master_book()
+}

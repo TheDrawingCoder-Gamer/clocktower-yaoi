@@ -1,0 +1,222 @@
+namespace clocktower {
+  include "./data"
+  fn tick() {
+    if $:data/lock_seat {
+      lock_to_seat()
+    }
+    @scoreboard(:just_died, "deathCount")
+    @as("@a[scores={clocktower.just_died=1}]",:respawn/handle_respawn())
+
+    :execution/kill_when_anviled()
+  }
+
+
+  fn load() {
+    :timer/boot()
+    :world_setup/boot()
+    clock_1s()
+    clock_2t()
+    clock_5t()
+  }
+
+  fn clock_1s() {
+    :timer/second()
+    @spawn("1s", clock_1s())
+  }
+  fn clock_2t() {
+    :voting/update()
+    :triggers/handle()
+    :door/entrances()
+    :door/exits()
+    @spawn("2t", clock_2t())
+  }
+  fn clock_5t() {
+    if $:voting/open {
+      voting/live_test()
+    }
+    :door/door_locks()
+    :home/update()
+    
+    @spawn("5t", clock_5t())
+  }
+
+
+  include "./storyteller"
+
+
+  fn apply_delayed_kills() {
+    @as("@a[scores={clocktower.alive_by_daylight=0,clocktower.alive=1}]", {
+      :update_self/kill_self()
+      $:just_killed/[@s] = true
+    })
+    @as("@a[scores={clocktower.alive_by_daylight=1,clocktower.alive=0}]", {
+      :update_self/revive_self()
+      $:just_revived/[@s] = true
+    })
+  }
+
+  fn announce_kills() {
+    $:data/just_revived_count = 0
+    $:data/just_killed_count = 0
+    @as("@a[scores={clocktower.just_revived=1}]", {
+      $:data/just_revived_count += 1
+    })
+    @as("@a[scores={clocktower.just_killed=1}]", {
+      $:data/just_killed_count += 1
+    })
+    
+
+    if $:data/just_killed_count == 1 {
+      `tellraw @a ["",{color:"red",selector:"@p[scores={clocktower.just_killed=1}]",extra:[" was killed"]}]`
+    }
+    if $:data/just_killed_count >= 2 {
+      `tellraw @a ["",{color:"red",selector:"@a[scores={clocktower.just_killed=1}]",separator:{text:", "},extra:[" were killed"]}]`
+    }
+    if $:data/just_revived_count == 1 {
+      `tellraw @a ["",{color:"green",selector:"@p[scores={clocktower.just_revived=1}]",extra:[" was revived"]}]`
+    }
+    if $:data/just_revived_count >= 2 {
+      `tellraw @a ["",{color:"green",selector:"@a[scores={clocktower.just_revived=1}]",separator:{text:", "},extra:[" were revived"]}]`
+    }
+
+    $:just_revived/[@a] = 0
+    $:just_killed/[@a] = 0
+  }
+
+
+
+  fn tp_townsquare() {
+    `voicechat leave`
+    if $:building_id/[@s] > 0 {
+      $:test/building = $:building_id/[@s]
+      if @check("entity @s[tag=!EnteredAsSpectator]") {
+        $:player_count/[@n[tag=Building,predicate=clocktower:building_id]] -= 1
+      }
+    }
+    $:last_building_id/[@s] = 0
+    $:building_id/[@s] = 0
+    `tp @s @n[tag=TownSquare]`
+  }
+  fn tp_to_seats() {
+    @as("@e[tag=SeatMarker]",:locker/seat_teleport_player())
+    @as("@a", {`voicechat leave`})
+    $:player_count/[@e[tag=Building]] = 0
+    $:building_id/[@a] = 0
+    $:last_building_id/[@a] = 0
+  }
+
+  fn lock_to_seat() {
+    @as("@e[tag=SeatMarker]",:locker/seat_soft_teleport_player())
+  }
+
+  include "./timer"
+  include "./triggers"
+  include "./door"
+  include "./home"
+  include "./setup"
+  include "./world_setup"
+  include "./player_roles"
+  include "./update_self"
+  include "./voting"
+  include "./menus"
+  include "./respawn"
+  include "./locker"
+  include "./ghost"
+  include "./execution"
+  include "./books"
+  module reset {
+    fn all_players() {
+      @reset("*", :player)
+      scoreboard objectives setdisplay sidebar
+      @reset("*", :voted)
+      @reset("*", :votes)
+      :setup/unassign_players()
+      $:player/[@p[predicate=clocktower:storyteller]] = $:data/storyteller_id
+      scoreboard players display numberformat &{$:player/[@p[predicate=clocktower:storyteller]]} fixed {"text":"ST","color":"blue"}
+      // remove player list
+      clear @a written_book[custom_data~{is_player_list:1b}]
+    }
+
+    fn mark_scores() {
+      $:just_killed/[@s] = false
+      $:just_revived/[@s] = false
+      $:alive_by_daylight/[@s] = $:alive/[@s]
+    }
+
+    fn hard_reset_game() {
+      // resets EVERYTHING about the game
+
+      // Reset vote markers
+      @at("@e[tag=VoteMarker]",@positioned(~0, ~-1, ~0, :voting/set_player_vote_block(true, false, false, false)))
+
+
+      // Reset levers
+      @at("@e[tag=LeverMarker]",:voting/reset_player_lever(true, false))
+
+      // Undo nominations
+      $:marked/[*] = false
+      $:nominated/[*] = false
+
+      // Mark all players as alive
+      @as("@a[predicate=!clocktower:storyteller]",:update_self/revive_self())
+
+      // Revive players
+      :reset/all_players()
+
+      $:data/always_publish = false
+
+      :world_setup/boot()
+    }
+
+
+    fn mark() {
+      $:marked/[*] = false
+      clear @a minecraft:black_banner
+      tp @e[tag=Mark] @n[tag=Storage]
+    }
+    fn nomination() {
+      $:nominated/[*] = false
+    }
+  }
+
+  module wand {
+    fn start() {
+      schedule &{reset()} 10t
+
+      tag @s add raycaster
+      $~/raycast_limit = 1000
+      
+      @at("@s", @anchored("eyes", @positioned(^0,^0,^0.1,raycast())))
+
+      tag @s remove raycaster
+    }
+
+    fn raycast() {
+      $~/raycast_limit -= 1
+      $selected_player = -1
+
+      @positioned(~-0.99, ~-0.99, ~-0.99, 
+        @as("@e[dx=0,tag=!raycaster]", @positioned(~0.99, ~0.99, ~0.99,
+          @as("@s[dx=0]", {
+            $selected_player = $:player/[@s]
+          })
+        ))
+      )
+      $:selected_player/[@s] = $selected_player
+      if $:selected_player/[@s] > 0 {
+        :menus/select()
+        return
+      }
+
+
+      if @check("block ~ ~ ~ #minecraft:replaceable") and $~/raycast_limit > 0 {
+        @positioned(^0, ^0, ^0.1, raycast())
+      }
+    }
+
+    fn reset() {
+      advancement revoke @a only clocktower:use_wand
+    }
+  }
+}
+

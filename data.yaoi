@@ -1,0 +1,499 @@
+res predicate player {
+    condition: "entity_scores",
+    entity: "this",
+    scores: {
+        "clocktower.player": {
+            min: {
+                type: "score",
+                target: {
+                    type: "fixed",
+                    name: "$player"
+                },
+                score: "clocktower.test"
+            },
+            max: {
+                type: "score",
+                target: {
+                    type: "fixed",
+                    name: "$player"
+                },
+                score: "clocktower.test"
+            }
+        }
+    }
+}
+
+res predicate marked {
+  condition: "entity_scores",
+  entity: "this",
+  scores: {
+    "clocktower.marked": 1
+  }
+}
+
+res predicate nominated {
+  condition: "entity_scores",
+  entity: "this",
+  scores: {
+    "clocktower.nominated": 1
+  }
+}
+
+res predicate vote_exile {
+  condition: "entity_scores",
+  entity: "this",
+  scores: {
+    "clocktower.vote_exile": 1
+  }
+}
+
+res predicate storyteller {
+  condition: "entity_scores",
+  entity: "this",
+  scores: {
+    "clocktower.storyteller": 1
+  }
+}
+
+res predicate player_marker {
+    condition: "entity_scores",
+    entity: "this",
+    scores: {
+        "clocktower.player_marker": {
+            min: {
+                type: "score",
+                target: {
+                    type: "fixed",
+                    name: "$player"
+                },
+                score: "clocktower.test"
+            },
+            max: {
+                type: "score",
+                target: {
+                    type: "fixed",
+                    name: "$player"
+                },
+                score: "clocktower.test"
+            }
+        }
+    }
+}
+
+res predicate building_id {
+    condition: "entity_scores",
+    entity: "this",
+    scores: {
+        "clocktower.building_id": {
+            min: {
+                type: "score",
+                target: {
+                    type: "fixed",
+                    name: "$building"
+                },
+                score: "clocktower.test"
+            },
+            max: {
+                type: "score",
+                target: {
+                    type: "fixed",
+                    name: "$building"
+                },
+                score: "clocktower.test"
+            }
+        }
+    }
+}
+res predicate door_id {
+    condition: "entity_scores",
+    entity: "this",
+    scores: {
+        "clocktower.door_id": {
+            min: {
+                type: "score",
+                target: {
+                    type: "fixed",
+                    name: "$door"
+                },
+                score: "clocktower.test"
+            },
+            max: {
+                type: "score",
+                target: {
+                    type: "fixed",
+                    name: "$door"
+                },
+                score: "clocktower.test"
+            }
+        }
+    }
+}
+
+res dialog timer {
+  "type": "minecraft:multi_action",
+  "title": "Start Timer",
+  "exit_action": {
+    "label": "Cancel"
+  },
+  "actions": [
+    {
+      "label": "1 minute",
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger clocktower.run_timer set 60"
+      }
+    },
+    {
+      "label": "2 minutes",
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger clocktower.run_timer set 120"
+      }
+    },
+    {
+      "label": "5 minutes",
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger clocktower.run_timer set 300"
+      }
+    },
+    {
+      "label": "10 minutes",
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger clocktower.run_timer set 600"
+      }
+    }
+  ]
+}
+
+
+res dialog phases {
+  "type": "minecraft:multi_action",
+  "title": "Phases",
+  "exit_action": {
+    "label": "Cancel"
+  },
+  "columns": 1,
+  "actions": [
+    {
+      "label": {
+        "text": "Morning Phase",
+        "color": "gold"
+      },
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger clocktower.start_day"
+      }
+    },
+    {
+      "label": {
+        "text": "Announce Kills",
+        "color": "red"
+      },
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger clocktower.announce_kills"
+      }
+    },
+    {
+      "label": "Day Phase Timer...",
+      "action": {
+        "type": "minecraft:show_dialog",
+        "dialog": "clocktower:timer"
+      }
+    },
+    {
+      "label": {
+        "text": "Voting Phase/End Timer",
+        "color": "green"
+      },
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger clocktower.end_day"
+      }
+    },
+    {
+      "label": {
+        "text": "Night Phase",
+        "color": "aqua"
+      },
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger clocktower.set_night"
+      }
+    }
+  ]
+}
+
+res dialog select_action {
+  "type": "minecraft:multi_action",
+  "title": {
+    "text": "Do what?",
+    "type": "text"
+  },
+  "external_title": "Select Action",
+  "body": [],
+  "inputs": [],
+  "can_close_with_escape": true,
+  "after_action": "close",
+  "exit_action": {
+    "label": "Cancel",
+    "action": {
+      "type": "minecraft:run_command",
+      "command": "trigger clocktower.reset_selection"
+    }
+  },
+  "actions": [
+    {
+      "label": "Kill Now",
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger clocktower.kill_selected"
+      }
+    },
+    {
+      "label": "Revive Now",
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger clocktower.revive_selected"
+      }
+    },
+    {
+      "label": "Kill at Dawn",
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger clocktower.mark_kill_selected"
+      }
+    },
+    {
+      "label": "Revive at Dawn",
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger clocktower.mark_revive_selected"
+      }
+    },
+    {
+      "label": "Smite",
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger clocktower.smite_selected"
+      }
+    },
+    {
+      "label": "Force Execute",
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger clocktower.execute_selected"
+      }
+    },
+    {
+      "label": "Nominate",
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger clocktower.nominate_selected"
+      }
+    },
+    {
+      "label": "Ask to Exile",
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger clocktower.vote_exile_selected"
+      }
+    },
+    {
+      "label": "Take vote token",
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger clocktower.take_vote_token_selected"
+      }
+    },
+    {
+      "label": "Give vote token",
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger clocktower.give_vote_token_selected"
+      }
+    },
+    {
+      "label": "Teleport to Home",
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger clocktower.tp_house_selected"
+      }
+    }
+  ]
+}
+
+res dialog voting {
+  "type": "minecraft:multi_action",
+  "title": "Voting Actions",
+  "exit_action": {
+    "label": "Cancel"
+  },
+  "actions": [
+    {
+      "label": "Run Vote",
+      "action": {
+        "type": "minecraft:run_command",
+        "dialog": "clocktower:timer",
+        "command": "trigger clocktower.run_vote"
+      }
+    },
+    {
+      "label": "Execute Marked",
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger clocktower.execute set -1"
+      }
+    },
+    {
+      "label": "Tp to Seats",
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger clocktower.tp_to_seats"
+      }
+    },
+    {
+      "label": "Nominate Self",
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger clocktower.nominate set 255"
+      }
+    },
+    {
+      "label": "Set Night",
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger clocktower.set_night"
+      }
+    }
+  ]
+}
+
+res dialog morning_actions {
+  "type": "minecraft:multi_action",
+  "title": "Morning Actions",
+  "exit_action": {
+    "label": "Cancel"
+  },
+  "columns": 1,
+  "actions": [
+    {
+      "label": "Announce Kills",
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger clocktower.announce_kills"
+      }
+    },
+    {
+      "label": "Start timer...",
+      "action": {
+        "type": "minecraft:show_dialog",
+        "dialog": "clocktower:timer"
+      }
+    }
+  ]
+}
+
+res dialog day_actions {
+  "type": "minecraft:multi_action",
+  "title": "Day Actions",
+  "exit_action": {
+    "label": "Cancel"
+  },
+  "columns": 1,
+  "actions": [
+    {
+      "label": "Start voting early",
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger clocktower.end_day"
+      }
+    }
+  ]
+}
+
+res dialog night_actions {
+  "type": "minecraft:multi_action",
+  "title": "Night actions",
+  "actions": [
+    {
+      "label": "Start Morning",
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger clocktower.start_day"
+      }
+    },
+    {
+      "label": "Teleport...",
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger clocktower.show_tp_menu"
+      }
+    }
+  ]
+}
+
+res advancement use_wand {
+  "criteria": {
+    "requirement": {
+      "trigger": "minecraft:using_item",
+      "conditions": {
+        "item": {
+          "items": [
+            "minecraft:breeze_rod"
+          ],
+          "predicates": {
+            "minecraft:custom_data": {"custom_id": "st_wand"}
+          }
+        }
+      }
+    }
+  },
+  "rewards": {
+    "function": "clocktower:wand/start"
+  }
+}
+
+res advancement use_timer {
+  criteria: {
+    requirement: {
+      trigger: "minecraft:using_item",
+      conditions: {
+        item: {
+          items: [
+            "minecraft:clock"
+          ],
+          predicates: {
+            "minecraft:custom_data": {custom_id: "st_timer" }
+          }
+        }
+      }
+    }
+  },
+  rewards: {
+    function: "clocktower:timer/use_clock"
+  }
+}
+
+res advancement use_contextual {
+  criteria: {
+    requirement: {
+      trigger: "minecraft:using_item",
+      conditions: {
+        item: {
+          items: [
+            "minecraft:feather"
+          ],
+          predicates: {
+            "minecraft:custom_data": {custom_id: "st_context" }
+          }
+        }
+      }
+    }
+  },
+  rewards: {
+    function: "clocktower:menus/contextual"
+  }
+}

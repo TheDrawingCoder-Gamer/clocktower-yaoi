@@ -1,0 +1,221 @@
+module menus {
+    fn select() {
+        if !@check("entity @s[predicate=clocktower:storyteller]") {
+            return
+        }
+        @enable("@s", :kill_selected)
+        @enable("@s", :reset_selection)
+        @enable("@s", :revive_selected)
+        @enable("@s", :smite_selected)
+        @enable("@s", :execute_selected)
+        @enable("@s", :mark_kill_selected)
+        @enable("@s", :mark_revive_selected)
+        @enable("@s", :nominate_selected)
+        @enable("@s", :tp_house_selected)
+        @enable("@s", :vote_exile_selected)
+        @enable("@s", :take_vote_token_selected)
+        @enable("@s", :give_vote_token_selected)
+
+        `dialog show @s &{:select_action}`
+    }
+
+    fn teleport_menu() {
+        @entity("@n[tag=TextScratch]").text = ["",
+            {selector:"@p[scores={clocktower.player=1}]"},
+            {selector:"@p[scores={clocktower.player=2}]"},
+            {selector:"@p[scores={clocktower.player=3}]"},
+            {selector:"@p[scores={clocktower.player=4}]"},
+            {selector:"@p[scores={clocktower.player=5}]"},
+            {selector:"@p[scores={clocktower.player=6}]"},
+            {selector:"@p[scores={clocktower.player=7}]"},
+            {selector:"@p[scores={clocktower.player=8}]"},
+            {selector:"@p[scores={clocktower.player=9}]"},
+            {selector:"@p[scores={clocktower.player=10}]"},
+            {selector:"@p[scores={clocktower.player=11}]"},
+            {selector:"@p[scores={clocktower.player=12}]"}
+        ]
+
+
+
+        show_tp_menu(
+            @entity("@n[tag=TextScratch]").text.extra[0],
+            @entity("@n[tag=TextScratch]").text.extra[1],
+            @entity("@n[tag=TextScratch]").text.extra[2],
+            @entity("@n[tag=TextScratch]").text.extra[3],
+            @entity("@n[tag=TextScratch]").text.extra[4],
+            @entity("@n[tag=TextScratch]").text.extra[5],
+            @entity("@n[tag=TextScratch]").text.extra[6],
+            @entity("@n[tag=TextScratch]").text.extra[7],
+            @entity("@n[tag=TextScratch]").text.extra[8],
+            @entity("@n[tag=TextScratch]").text.extra[9],
+            @entity("@n[tag=TextScratch]").text.extra[10],
+            @entity("@n[tag=TextScratch]").text.extra[11]
+        )
+    }
+
+    // anotha masterpiece from yours truly...
+    fn show_tp_menu(%p1Name, %p2Name, %p3Name, %p4Name, %p5Name, %p6Name, %p7Name, %p8Name, %p9Name, %p10Name, %p11Name, %p12Name) {
+        `dialog show @s {type:"minecraft:multi_action",title:"Teleport",inputs:[],exit_action:{label:"Cancel"},columns:3,actions:[
+            {label:["1 ",%p1Name],width:120,action:{type:"minecraft:run_command",command:"trigger clocktower.tp_house set 1"}},
+            {label:["2 ",%p2Name],width:120,action:{type:"minecraft:run_command",command:"trigger clocktower.tp_house set 2"}},
+            {label:["3 ",%p3Name],width:120,action:{type:"minecraft:run_command",command:"trigger clocktower.tp_house set 3"}},
+            {label:["4 ",%p4Name],width:120,action:{type:"minecraft:run_command",command:"trigger clocktower.tp_house set 4"}},
+            {label:["5 ",%p5Name],width:120,action:{type:"minecraft:run_command",command:"trigger clocktower.tp_house set 5"}},
+            {label:["6 ",%p6Name],width:120,action:{type:"minecraft:run_command",command:"trigger clocktower.tp_house set 6"}},
+            {label:["7 ",%p7Name],width:120,action:{type:"minecraft:run_command",command:"trigger clocktower.tp_house set 7"}},
+            {label:["8 ",%p8Name],width:120,action:{type:"minecraft:run_command",command:"trigger clocktower.tp_house set 8"}},
+            {label:["9 ",%p9Name],width:120,action:{type:"minecraft:run_command",command:"trigger clocktower.tp_house set 9"}},
+            {label:["10 ",%p10Name],width:120,action:{type:"minecraft:run_command",command:"trigger clocktower.tp_house set 10"}},
+            {label:["11 ",%p11Name],width:120,action:{type:"minecraft:run_command",command:"trigger clocktower.tp_house set 11"}},
+            {label:["12 ",%p12Name],width:120,action:{type:"minecraft:run_command",command:"trigger clocktower.tp_house set 12"}}]}`
+    }
+
+    fn contextual() {
+        if $:timer/phase == 1 {
+            `dialog show @s &{:morning_actions}`
+        } else if $:timer/phase == 2 {
+            `dialog show @s &{:day_actions}`
+        } else if $:timer/phase == 3 {
+            `dialog show @s &{:voting}`
+        } else if $:timer/phase == 4 {
+            `dialog show @s &{:night_actions}`
+        }
+        schedule &{revoke_contextual()} 10t
+    }
+
+    fn revoke_contextual() {
+        advancement revoke @a only clocktower:use_contextual
+    }
+
+    module select_triggers {
+        fn execute_selected() {
+            $:test/player = $:selected_player/[@s]
+            @as("@p[predicate=clocktower:player]", :execution/force_execute_self())
+            reset_triggers()
+        }
+        fn reset_triggers() {
+            @reset("@s", :kill_selected)
+            @reset("@s", :reset_selection)
+            @reset("@s", :revive_selected)
+            @reset("@s", :smite_selected)
+            @reset("@s", :execute_selected)
+            @reset("@s", :mark_kill_selected)
+            @reset("@s", :mark_revive_selected)
+            @reset("@s", :nominate_selected)
+            @reset("@s", :tp_house_selected)
+            @reset("@s", :vote_exile_selected)
+            @reset("@s", :take_vote_token_selected)
+            @reset("@s", :give_vote_token_selected)
+        }
+        
+        fn handle() {
+            if $:kill_selected/[@s] > 0 {
+                kill_selected()
+            }
+            if $:revive_selected/[@s] > 0 {
+                revive_selected()
+            }
+            if $:smite_selected/[@s] > 0 {
+                smite_selected()
+            }
+            if $:reset_selected/[@s] {
+                reset_triggers()
+            }
+            if $:execute_selected/[@s] > 0 {
+                execute_selected()
+            }
+            if $:mark_kill_selected/[@s] > 0 {
+                mark_kill_selected()
+            }
+            if $:mark_revive_selected/[@s] > 0 {
+                mark_revive_selected()
+            }
+            if $:nominate_selected/[@s] > 0 {
+                nominate_selected()
+            }
+            if $:tp_house_selected/[@s] > 0 {
+                tp_house_selected()
+            }
+            if $:vote_exile_selected/[@s] > 0 {
+                vote_exile_selected()
+            }
+            if $:take_vote_token_selected/[@s] > 0 {
+                take_vote_token_selected()
+            }
+            if $:give_vote_token_selected/[@s] > 0 {
+                give_vote_token_selected()
+            }
+            if $:select_menu/[@s] > 0 {
+                open()
+            }
+            
+            $:select_menu/[@s] = 0
+            @enable("@s", :select_menu)
+        }
+
+        fn kill_selected() {
+            $:test/player = $:selected_player/[@s]
+            @as("@p[predicate=clocktower:player]", @at("@s", :update_self/kill_self()))
+            reset_triggers()
+        }
+
+        fn revive_selected() {
+            $:test/player = $:selected_player/[@s]
+            @as("@p[predicate=clocktower:player]",@at("@s", :update_self/revive_self()))
+            reset_triggers()
+        }
+
+        fn smite_selected() {
+            $:test/player = $:selected_player/[@s]
+            @as("@p[predicate=clocktower:player]",@at("@s", :update_self/smite_self()))
+            reset_triggers()
+        }
+
+        fn mark_kill_selected() {
+            $:test/player = $:selected_player/[@s]
+            :triggers/predicate_only/mark_kill()
+            reset_triggers()
+        }
+        fn mark_revive_selected() {
+            $:test/player = $:selected_player/[@s]
+            :triggers/predicate_only/mark_revive()
+            reset_triggers()
+        }
+        fn nominate_selected() {
+            $:test/player = $:selected_player/[@s]
+            @as("@p[predicate=clocktower:player]",@at("@s", :update_self/nominate_self()))
+            reset_triggers()
+        }
+        fn vote_exile_selected() {
+            $:test/player = $:selected_player/[@s]
+            @as("@p[predicate=clocktower:player]",@at("@s", :update_self/vote_exile_self()))
+            reset_triggers()
+        }
+        fn take_vote_token_selected() {
+            $:test/player = $:selected_player/[@s]
+            $:used_vote/[@p[predicate=clocktower:player]] = true
+            @at("@n[tag=LeverMarker,predicate=clocktower:player_marker]", :voting/update_player_lever())
+
+            reset_triggers()
+        }
+        fn give_vote_token_selected() {
+            $:test/player = $:selected_player/[@s]
+            $:used_vote/[@p[predicate=clocktower:player]] = false
+            @at("@n[tag=LeverMarker,predicate=clocktower:player_marker]", :voting/update_player_lever())
+            reset_triggers()
+        }
+        fn open() {
+            if !@check("entity @s[predicate=clocktower:storyteller]") {
+                @reset("@s", :select_menu)
+                return
+            }
+            $:selected_player/[@s] = $:select_menu/[@s]
+            :menus/select()
+        }
+        fn tp_house_selected() {
+            $:test/player = $:selected_player/[@s]
+            tp @s @n[tag=HouseTp,predicate=clocktower:player_marker]
+            reset_triggers()
+        }
+    }
+}

@@ -1,0 +1,13 @@
+module locker {
+    fn seat_soft_teleport_player() {
+        $:test/player = $:player_marker/[@s]
+        @at("@s",{
+            tp @p[predicate=clocktower:player,distance=2..] ~ ~ ~
+        })
+    }
+    fn seat_teleport_player() {
+        // Executing as a seat
+        $:test/player = $:player_marker/[@s]
+        tp @p[predicate=clocktower:player,distance=2..] @s
+    }
+}

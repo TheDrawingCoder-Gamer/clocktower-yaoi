@@ -1,0 +1,345 @@
+module triggers {
+    @scoreboard(:execute, "trigger")
+    @scoreboard(:nominate, "trigger")
+    @scoreboard(:kill, "trigger")
+    @scoreboard(:revive, "trigger")
+    @scoreboard(:run_vote, "trigger")
+
+    @scoreboard(:reset_vote,"trigger")
+    @scoreboard(:hard_reset_vote,"trigger")
+    @scoreboard(:tp_to_seats,"trigger")
+    @scoreboard(:assign_players,"trigger")
+    @scoreboard(:reset_players,"trigger")
+    @scoreboard(:hard_reset_game,"trigger")
+    @scoreboard(:run_timer,"trigger")
+    @scoreboard(:end_day,"trigger")
+    @scoreboard(:set_night,"trigger")
+    @scoreboard(:tp_house,"trigger")
+    @scoreboard(:town_tp,"trigger")
+    @scoreboard(:start_day,"trigger")
+    // break formatting as this is expected to be called manually
+    @scoreboard(botc:Spectate,"trigger")
+    @scoreboard(:mark_kill,"trigger")
+    @scoreboard(:mark_revive,"trigger")
+    @scoreboard(:announce_kills,"trigger")
+    @scoreboard(:smite,"trigger")
+    @scoreboard(:show_role_boxes,"trigger")
+    @scoreboard(:hide_role_boxes,"trigger")
+    @scoreboard(:learn_player_roles,"trigger")
+    @scoreboard(:always_publish_this_game,"trigger")
+    @scoreboard(:publish_results,"trigger")
+    @scoreboard(:edit_results,"trigger")
+    @scoreboard(:unset_vote,"trigger")
+    @scoreboard(:set_vote,"trigger")
+
+    @scoreboard(:reset_selection,"trigger")
+    @scoreboard(:kill_selected,"trigger")
+    @scoreboard(:revive_selected,"trigger")
+    @scoreboard(:smite_selected,"trigger")
+    @scoreboard(:execute_selected,"trigger")
+    @scoreboard(:mark_kill_selected,"trigger")
+    @scoreboard(:mark_revive_selected,"trigger")
+    @scoreboard(:select_menu,"trigger")
+    @scoreboard(:nominate_selected,"trigger")
+    @scoreboard(:tp_house_selected,"trigger")
+    @scoreboard(:vote_exile_selected,"trigger")
+    @scoreboard(:take_vote_token_selected,"trigger")
+    @scoreboard(:give_vote_token_selected,"trigger")
+    @scoreboard(:show_tp_menu,"trigger")
+    
+
+    fn handle() {
+        @as("@a[predicate=clocktower:storyteller]", handle_storyteller())
+    }
+
+    fn unset_triggers() {
+        // !!! OUR DEFAULT IS IT BEING _SET_ TO 0 !!!
+        @reset("@s", :execute)
+        $:execute/[@s] = 0
+        @reset("@s", :nominate)
+        $:nominate/[@s] = 0
+        @reset("@s", :kill)
+        $:kill/[@s] = 0
+        @reset("@s", :revive)
+        $:revive/[@s] = 0
+        @reset("@s", :run_vote)
+        $:run_vote/[@s] = 0
+        @reset("@s", :reset_vote)
+        $:reset_vote/[@s] = 0
+        @reset("@s", :hard_reset_vote)
+        $:hard_reset_vote/[@s] = 0
+        @reset("@s", :tp_to_seats)
+        $:tp_to_seats/[@s] = 0
+        @reset("@s", :assign_players)
+        $:assign_players/[@s] = 0
+        @reset("@s", :reset_players)
+        $:reset_players/[@s] = 0
+        @reset("@s", :hard_reset_game)
+        $:hard_reset_game/[@s] = 0
+        @reset("@s", :run_timer)
+        $:run_timer/[@s] = 0
+        @reset("@s", :end_day)
+        $:end_day/[@s] = 0
+        @reset("@s", :set_night)
+        $:set_night/[@s] = 0
+        @reset("@s", :tp_house)
+        $:tp_house/[@s] = 0
+        @reset("@s", :town_tp)
+        $:town_tp/[@s] = 0
+        @reset("@s", :start_day)
+        $:start_day/[@s] = 0
+        @reset("@s", botc:Spectate)
+        $botc:Spectate/[@s] = 0
+        @reset("@s", :mark_kill)
+        $:mark_kill/[@s] = 0
+        @reset("@s", :mark_revive)
+        $:mark_revive/[@s] = 0
+        @reset("@s", :announce_kills)
+        $:announce_kills/[@s] = 0
+        @reset("@s", :smite)
+        $:smite/[@s] = 0
+        @reset("@s", :show_role_boxes)
+        $:show_role_boxes/[@s] = 0
+        @reset("@s", :hide_role_boxes)
+        $:hide_role_boxes/[@s] = 0
+        @reset("@s", :learn_player_roles)
+        $:learn_player_roles/[@s] = 0
+        @reset("@s", :always_publish_this_game)
+        $:always_publish_this_game/[@s] = 0
+        @reset("@s", :publish_results)
+        $:publish_results/[@s] = 0
+        @reset("@s", :edit_results)
+        $:edit_results/[@s] = 0
+        @reset("@s", :show_tp_menu)
+        $:show_tp_menu/[@s] = 0
+
+        :menus/select_triggers/reset_triggers()
+    }
+    fn handle_storyteller() {
+        if $:execute/[@s] != 0 {
+            execute_player()
+        }
+        $:execute/[@s] = 0
+        @enable("@s", :execute)
+        if $:nominate/[@s] > 0 {
+            nominate()
+        }
+        $:nominate/[@s] = 0
+        @enable("@s", :nominate)
+        if $:kill/[@s] > 0 {
+            kill()
+        }
+        $:kill/[@s] = 0
+        @enable("@s", :kill)
+        if $:revive/[@s] > 0 {
+            revive()
+        }
+        $:revive/[@s] = 0
+        @enable("@s", :revive)
+        if $:run_vote/[@s] {
+            :voting/run_vote()
+        }
+        $:run_vote/[@s] = false
+        @enable("@s", :run_vote)
+        if $:reset_vote/[@s] {
+            :voting/reset()
+        }
+        $:reset_vote/[@s] = false
+        @enable("@s", :reset_vote)
+        if $:hard_reset_vote/[@s] {
+            :voting/full_reset()
+        }
+        $:hard_reset_vote/[@s] = false
+        @enable("@s", :hard_reset_vote)
+        if $:tp_to_seats/[@s] {
+            :tp_to_seats()
+        }
+        $:tp_to_seats/[@s] = false
+        @enable("@s", :tp_to_seats)
+        if $:assign_players/[@s] {
+            :setup/assign_players()
+        }
+        $:assign_players/[@s] = false
+        @enable("@s", :assign_players)
+
+        if $:reset_players/[@s] {
+            :reset/all_players()
+        }
+        $:reset_players/[@s] = false
+        @enable("@s", :reset_players)
+        if $:hard_reset_game/[@s] {
+            :reset/hard_reset_game()
+        }
+        $:hard_reset_game/[@s] = false
+        @enable("@s", :hard_reset_game)
+        if $:run_timer/[@s] > 0 {
+            :timer/start($:run_timer/[@s])
+        }
+        $:run_timer/[@s] = 0
+        @enable("@s", :run_timer)
+
+        if $:end_day/[@s] {
+            :timer/end_day()
+        }
+        $:end_day/[@s] = false
+        @enable("@s", :end_day)
+
+        if $:set_night/[@s] {
+            :timer/set_night()
+        }
+        $:set_night/[@s] = false
+        @enable("@s", :set_night)
+        if $:tp_house/[@s] > 0 {
+            tp_house()
+        }
+        $:tp_house/[@s] = 0
+        @enable("@s", :tp_house)
+
+        if $:town_tp/[@s] {
+            :tp_townsquare()
+        }
+        $:town_tp/[@s] = false
+        @enable("@s", :town_tp)
+        if $:start_day/[@s] {
+            :timer/start_morning()
+        }
+        $:start_day/[@s] = false
+        @enable("@s", :start_day)
+
+        if $botc:Spectate/[@s] {
+            :swap_gamemode()
+        }
+        $botc:Spectate/[@s] = false
+        @enable("@s", botc:Spectate)
+
+        if $:mark_kill/[@s] > 0 {
+            mark_kill()
+        }
+        $:mark_kill/[@s] = 0
+        @enable("@s", :mark_kill)
+        if $:mark_revive/[@s] > 0 {
+            mark_revive()
+        }
+        $:mark_revive/[@s] = 0
+        @enable("@s", :mark_revive)
+
+        if $:announce_kills/[@s] {
+            :announce_kills()
+        }
+        $:announce_kills/[@s] = false
+        @enable("@s", :announce_kills)
+
+        if $:smite/[@s] > 0 {
+            smite()
+        }
+        $:smite/[@s] = 0
+        @enable("@s", :smite)
+
+        if $:show_role_boxes/[@s] {
+            :setup/show_role_shulkers()
+        }
+        $:show_role_boxes/[@s] = false
+        @enable("@s", :show_role_boxes)
+        if $:hide_role_boxes/[@s] {
+            :setup/hide_role_shulkers()
+        }
+        $:hide_role_boxes/[@s] = false
+        @enable("@s", :hide_role_boxes)
+
+        if $:learn_player_roles/[@s] {
+            :player_roles/learn()
+        }
+        $:learn_player_roles/[@s] = false
+        @enable("@s", :learn_player_roles)
+
+        if $:always_publish_this_game/[@s] {
+            $:always_publish = true
+            :voting/publish_vote_results()
+        }
+        $:always_publish_this_game/[@s] = false
+        @enable("@s", :always_publish_this_game)
+        if $:publish_results/[@s] {
+            :voting/publish_vote_results()
+        }
+        $:publish_results/[@s] = false
+        @enable("@s", :publish_results)
+
+        if $:edit_results/[@s] {
+            :voting/results/edit()
+        }
+        $:edit_results/[@s] = false
+        @enable("@s", :edit_results)
+
+        if $:show_tp_menu/[@s] {
+            :menus/teleport_menu()
+        }
+        $:show_tp_menu/[@s] = false
+        @enable("@s", :show_tp_menu)
+
+        :menus/select_triggers/handle()
+    }
+
+    fn execute_player() {
+        $:test/player = $:execute/[@s];
+        if $:test/player == -1 {
+            `tellraw @s ["",{color:"gray",italic:true,text:"(ST): Executing marked"}]`
+            :execution/execute_marked()
+        } else {
+            `tellraw @s ["",{color:"gray",italic:true,text:"(ST): Executing "},{color:"gray",italic:true,selector:"@p[predicate=clocktower:player]"}]`
+            `execute as @p[predicate=clocktower:player] run &{:execution/force_execute_self()}`
+        }
+    }
+
+    fn kill() {
+        $:test/player = $:kill/[@s]
+        @as("@p[predicate=clocktower:player]", :reset/mark_scores())
+        @as("@p[predicate=clocktower:player]", :update_self/kill_self())
+        tellraw @s ["",{color:"gray",italic:true,text:"(ST): Killed ",extra:[{selector:"@p[predicate=clocktower:player]"}]}]
+    }
+    fn revive() {
+        $:test/player = $:revive/[@s]
+        @as("@p[predicate=clocktower:player]", :reset/mark_scores())
+        @as("@p[predicate=clocktower:player]", :update_self/revive_self())
+        tellraw @s ["",{color:"gray",italic:true,text:"(ST): Revived ",extra:[{selector:"@p[predicate=clocktower:player]"}]}]
+    }
+    fn smite() {
+        $:test/player = $:smite/[@s]
+        @as("@p[predicate=clocktower:player]", :reset/mark_scores())
+        @as("@p[predicate=clocktower:player]", :update_self/smite_self())
+    }
+    fn nominate() {
+        // if 255, nominate storyteller
+        $:test/player = $:nominate/[@s]
+        if $:test/player == 255 {
+            $:test/player = $:data/storyteller_id
+        }
+        @as("@p[predicate=clocktower:player]", :update_self/nominate_self())
+    }
+    fn tp_house() {
+        $:test/player = $:tp_house/[@s]
+        tp @s @n[tag=HouseTp,predicate=clocktower:player_marker]
+    }
+    fn mark_revive() {
+        $:test/player = $:mark_revive/[@s]
+        predicate_only/mark_revive()
+    }
+
+    fn mark_kill() {
+        $:test/player = $:mark_kill/[@s]
+        predicate_only/mark_kill()
+    }
+
+    module predicate_only {
+        fn mark_revive() {
+            $:alive_by_daylight/[@p[predicate=clocktower:player]] = true
+            
+            tellraw @s [{color:"gray",italic:true,text:"(ST): "},{color:"gray",italic:true,text:"Marked ",extra:[{selector:"@p[predicate=clocktower:player]"}," as alive"]}]
+
+        }
+        fn mark_kill() {
+            $:alive_by_daylight/[@p[predicate=clocktower:player]] = false
+
+            tellraw @s [{color:"gray",italic:true,text:"(ST): "},{color:"gray",italic:true,text:"Marked ",extra:[{selector:"@p[predicate=clocktower:player]"}," as dead"]}]
+        }
+    }
+}

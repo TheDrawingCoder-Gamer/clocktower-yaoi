@@ -1,0 +1,124 @@
+module timer {
+    fn clear() {
+        $:timer/active = false
+        bossbar set clocktower:timer players
+    }
+    fn end_day() {
+        :timer/clear()
+        // voting phase
+        $:timer/phase = 3
+        gamerule doDaylightCycle false
+        time set night
+        play_bell()
+        @spawn_append("1s", play_bell())
+        @spawn_append("2s", play_bell())
+        $:voting_open = true
+        @reset("*", :votes)
+        scoreboard objectives setdisplay sidebar clocktower.votes
+        $:voting/open = true
+        tellraw @a ["",{color:"gray",italic:true,text:"The bell tolls..."},"\n",{text:"Return to the town square for nominations"}]
+
+        // in case storyteller forgot
+        :announce_kills()
+    }
+    fn play_bell() {
+        execute at @n[tag=ExecutionMarker] run playsound minecraft:block.bell.use ambient @a ~ ~ ~ 200 1 1
+    }
+
+    fn second() {
+        if !$:timer/active {
+            return
+        }
+        $:timer/seconds -= 1
+        if $:timer/seconds < 0 {
+            $:timer/minutes -= 1
+            $:timer/seconds = 59
+        }
+        if $:timer/seconds >= 10 {
+            bossbar set clocktower:timer name [{score:{name:"$minutes",objective:"clocktower.timer"}},":",{score:{name:"$seconds",objective:"clocktower.timer"}}]
+        } else {
+            bossbar set clocktower:timer name [{score:{name:"$minutes",objective:"clocktower.timer"}},":0",{score:{name:"$seconds",objective:"clocktower.timer"}}]
+        }
+        $:timer/seconds_total -= 1
+        @store_from(@bossbar(:timer, value), $:timer/seconds_total)
+
+        if $:timer/seconds == 0 and $:timer/minutes == 0 {
+            end_day()
+        }
+    }
+    fn start_shared() {
+        bossbar set clocktower:timer players @a
+        @store_from(@bossbar(:timer, max), $:timer/seconds_total)
+        @store_from(@bossbar(:timer, value), $:timer/seconds_total)
+
+        gamerule doDaylightCycle false
+        time set night
+        for $n in 0 until $:timer/seconds_total {
+            time add 23980
+        }
+        gamerule doDaylightCycle true
+        $:timer/active = true
+        // day phase
+        $:timer/phase = 2
+        scoreboard objectives setdisplay sidebar
+        
+        // in case storyteller forgot
+        :announce_kills()
+    }
+    fn start($total_seconds) {
+        $:timer/seconds_total = $total_seconds
+        $:timer/minutes = $total_seconds / 60
+        $:timer/seconds = $total_seconds % 60
+
+        start_shared()
+    }
+
+    fn boot() {
+        bossbar add clocktower:timer {text:"0:0"}
+        // bossbar set clocktower:timer players
+        bossbar set clocktower:timer style notched_10
+        bossbar set clocktower:timer color yellow
+    }
+
+    fn start_morning() {
+        tellraw @a ["",{italic:true,color:"gray",text:"The sun rises..."}]
+        tellraw @a "Return to the town square to discuss."
+        time set 0
+        // morning phase
+        $:timer/phase = 1
+        gamerule doDaylightCycle false
+        play_bell()
+        @spawn_append("1s",play_bell())
+        @spawn_append("2s",play_bell())
+        team modify Neutral nametagVisibility always
+        team modify Dead nametagVisibility always
+        team modify Storyteller nametagVisibility always
+        tellraw @a[predicate=clocktower:storyteller] ["",{italic:true,color:"gray",text:"(ST): Don't forget to start the timer and announce kills"}]
+        scoreboard objectives setdisplay sidebar
+        :apply_delayed_kills()
+        // here because players won't be near town square
+        :voting/full_reset()
+    }
+
+    fn set_night() {
+        time set midnight
+        gamerule doDaylightCycle false
+        // night phase
+        $:timer/phase = 4
+        tellraw @a ["",{color:"gray",italic:true,text:"Night falls..."},"\n",{text:"Return to your homes for the night."}]
+        $:voting/open = false
+        scoreboard objectives setdisplay sidebar
+        team modify Neutral nametagVisibility never
+        team modify Dead nametagVisibility never
+        team modify Storyteller nametagVisibility never
+    }
+
+    fn use_clock() {
+        `dialog show @s &{:phases}`
+        @spawn("10t",revoke_clock_advancement())
+    }
+
+    fn revoke_clock_advancement() {
+        advancement revoke @a only clocktower:use_timer
+    }
+}
