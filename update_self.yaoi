@@ -1,71 +1,69 @@
-module update_self {
-    fn kill_self() {
-        if $:data/use_tweakeroo {
-            effect give @s minecraft:invisibility infinite 0 true
-        }
-        :ghost/assign_items()
-
-        $:test/player = $:player/[@s]
-
-
-        $:alive/[@s] = false
-        $:alive_by_daylight/[@s] = false
-        team join Dead
-
-        
-        execute at @n[tag=VoteMarker,predicate=clocktower:player_marker] positioned ~ ~-1 ~ unless block ~ ~ ~ air run &{:voting/update_player_vote(false)}
-        execute at @n[tag=VoteMarker,predicate=clocktower:player_marker] positioned ~ ~-2 ~ unless block ~ ~ ~ air run &{:voting/update_player_vote(false)}
-        execute at @n[tag=LeverMarker,predicate=clocktower:player_marker] run &{:voting/update_player_lever()}
-
-        scoreboard players display numberformat &{$:player/[@s]} styled {"color":"dark_green"}
+fn kill_self() {
+    if $:data/use_tweakeroo {
+        effect give @s minecraft:invisibility infinite 0 true
     }
+    :ghost/assign_items()
 
-    fn revive_self() {
-        effect clear @s minecraft:invisibility
-        :ghost/unassign_items()
+    $:test/player = $:player/[@s]
 
-        $:test/player = $:player/[@s]
 
-        
+    $:alive/[@s] = false
+    $:alive_by_daylight/[@s] = false
+    team join Dead
 
-        $:alive/[@s] = true
-        $:alive_by_daylight/[@s] = true
-        $:used_vote/[@s] = false
+    
+    execute at @n[tag=VoteMarker,predicate=clocktower:player_marker] positioned ~ ~-1 ~ unless block ~ ~ ~ air run &{:voting/update_player_vote(false)}
+    execute at @n[tag=VoteMarker,predicate=clocktower:player_marker] positioned ~ ~-2 ~ unless block ~ ~ ~ air run &{:voting/update_player_vote(false)}
+    execute at @n[tag=LeverMarker,predicate=clocktower:player_marker] run &{:voting/update_player_lever()}
 
-        execute at @n[tag=VoteMarker,predicate=clocktower:player_marker] positioned ~ ~-1 ~ unless block ~ ~ ~ air run &{:voting/update_player_vote(false)}
-        execute at @n[tag=VoteMarker,predicate=clocktower:player_marker] positioned ~ ~-2 ~ unless block ~ ~ ~ air run &{:voting/update_player_vote(false)}
-        execute at @n[tag=LeverMarker,predicate=clocktower:player_marker] run &{:voting/update_player_lever()}
+    scoreboard players display numberformat &{$:player/[@s]} styled {"color":"dark_green"}
+}
 
-        team join Neutral
+fn revive_self() {
+    effect clear @s minecraft:invisibility
+    :ghost/unassign_items()
 
-        scoreboard players display numberformat &{$:player/[@s]} styled {"color":"green"}
-    }
-    fn smite_self() {
-        summon lightning_bolt
-        spawnpoint @s ~ ~ ~
-        damage @s 50 minecraft:lightning_bolt
-        kill_self()
-    }
+    $:test/player = $:player/[@s]
 
-    fn nominate_self() {
-        $:nominated/[*] = false
-        $:nominated/[@s] = true
+    
 
-        tellraw @a {color:"red",text:"Nominated ",extra:[{selector:"@p[predicate=clocktower:nominated]"},"."]}
+    $:alive/[@s] = true
+    $:alive_by_daylight/[@s] = true
+    $:used_vote/[@s] = false
 
-        :voting/set_vote_info()
-        :voting/reset()
-        $:voting/is_exile = false
-    }
+    execute at @n[tag=VoteMarker,predicate=clocktower:player_marker] positioned ~ ~-1 ~ unless block ~ ~ ~ air run &{:voting/update_player_vote(false)}
+    execute at @n[tag=VoteMarker,predicate=clocktower:player_marker] positioned ~ ~-2 ~ unless block ~ ~ ~ air run &{:voting/update_player_vote(false)}
+    execute at @n[tag=LeverMarker,predicate=clocktower:player_marker] run &{:voting/update_player_lever()}
 
-    fn vote_exile_self() {
-        $:vote_exile/[*] = false
-        $:vote_exile/[@s] = true
+    team join Neutral
 
-        tellraw @a {color:"red",text:"Voting to exile ",extra:[{selector:"@p[predicate=clocktower:vote_exile]"},"."]}
+    scoreboard players display numberformat &{$:player/[@s]} styled {"color":"green"}
+}
+fn smite_self() {
+    summon lightning_bolt
+    spawnpoint @s ~ ~ ~
+    damage @s 50 minecraft:lightning_bolt
+    kill_self()
+}
 
-        :voting/set_exile_info()
-        :voting/reset()
-        :voting/change_to_exile()
-    }
+fn nominate_self() {
+    $:nominated/[*] = false
+    $:nominated/[@s] = true
+
+    tellraw @a {color:"red",text:"Nominated ",extra:[{selector:"@p[predicate=clocktower:nominated]"},"."]}
+
+    :voting/set_vote_info()
+    :voting/reset()
+    $:voting/is_exile = false
+}
+
+fn vote_exile_self() {
+    $:vote_exile/[*] = false
+    $:vote_exile/[@s] = true
+
+    tellraw @a {color:"red",text:"Voting to exile ",extra:[{selector:"@p[predicate=clocktower:vote_exile]"},"."]}
+
+    :voting/set_exile_info()
+    :voting/reset()
+    :voting/change_to_exile()
 }

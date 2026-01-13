@@ -1,16 +1,21 @@
-module player_roles {
-    fn learn() {
-        for $i in 1 to $:const/MaxCount {
-            $:test/player = $i
-
-            execute at @n[tag=RoleStorageMarker,predicate=clocktower:player_marker] if entity @p[predicate=clocktower:player] run function clocktower:player_roles/say_info with block ~ ~-1 ~ Items[0].components."minecraft:item_name"
-            execute at @n[tag=RoleStorageMarker,predicate=clocktower:player_marker] if entity @p[predicate=clocktower:player] unless data block ~ ~-1 ~ Items[0].components."minecraft:item_name" run tellraw @s ["(ST): Error, ", {selector:"@p[predicate=clocktower:player]"}, "'s shulker is missing their role."]
-
+fn learn() {
+    for $i in 1 to $:const/MaxCount {
+        $:test/player = $i
+        @:at("@n[tag=RoleStorageMarker,predicate=clocktower:player_marker]") {
+            if @check("entity @p[predicate=clocktower:player]") {
+                say_info(@block_entity(~0, ~-1, ~0).Items[0].components."minecraft:item_name")
+                if !@check("data block ~ ~-1 ~ Items[0].components.\"minecraft:item_name\"") {
+                    tellraw @s ["(ST): Error, ", {selector:"@p[predicate=clocktower:player]"}, "'s shulker is missing their role."]
+                }
+            }
         }
-        
-    }
+        //execute at @n[tag=RoleStorageMarker,predicate=clocktower:player_marker] if entity @p[predicate=clocktower:player] run function clocktower:player_roles/say_info with block ~ ~-1 ~ Items[0].components."minecraft:item_name"
+        //execute at @n[tag=RoleStorageMarker,predicate=clocktower:player_marker] if entity @p[predicate=clocktower:player] unless data block ~ ~-1 ~ Items[0].components."minecraft:item_name" run tellraw @s ["(ST): Error, ", {selector:"@p[predicate=clocktower:player]"}, "'s shulker is missing their role."]
 
-    fn say_info() {
-        `$tellraw @s ["(ST): ", {selector: "@p[predicate=clocktower:player]"}, " has the ", {color: "$(color)", text: "$(text)"}, " token."]`
     }
+    
+}
+
+fn say_info(%itemName) {
+    tellraw @s ["(ST): ", {selector: "@p[predicate=clocktower:player]"}, " has the ",%itemName, " token."]
 }

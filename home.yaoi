@@ -1,38 +1,35 @@
-module home {
-    fn join($id) {
-        if $id == 1 {
-            `voicechat join 1`
-        } else if $id == 2 {
-            `voicechat join 2`
-        } else if $id == 3 {
-            `voicechat join 3`
-        } else if $id == 4 {
-            `voicechat join 4`
-        } else if $id == 5 {
-            `voicechat join 5`
-        } else if $id == 6 {
-            `voicechat join 6`
-        } else if $id == 7 {
-            `voicechat join 7`
-        } else if $id == 8 {
-            `voicechat join 8`
-        } else if $id == 9 {
-            `voicechat join 9`
-        } else if $id == 10 {
-            `voicechat join 10`
-        } else if $id == 11 {
-            `voicechat join 11`
-        } else if $id == 12 {
-            `voicechat join 12`
-        }
+fn join($id) {
+    if $id == 1 {
+        `voicechat join 1`
+    } else if $id == 2 {
+        `voicechat join 2`
+    } else if $id == 3 {
+        `voicechat join 3`
+    } else if $id == 4 {
+        `voicechat join 4`
+    } else if $id == 5 {
+        `voicechat join 5`
+    } else if $id == 6 {
+        `voicechat join 6`
+    } else if $id == 7 {
+        `voicechat join 7`
+    } else if $id == 8 {
+        `voicechat join 8`
+    } else if $id == 9 {
+        `voicechat join 9`
+    } else if $id == 10 {
+        `voicechat join 10`
+    } else if $id == 11 {
+        `voicechat join 11`
+    } else if $id == 12 {
+        `voicechat join 12`
     }
-    fn update() {
-        for $i in 1 to $:const/MaxCount {
-            $:test/player = $i
-            @at("@n[tag=HouseDoorInside,predicate=clocktower:player_marker]",@as("@a[distance=..2]",@inline(join($i))))
-            @at("@n[tag=HouseDoorOutside,predicate=clocktower:player_marker]",@as("@a[distance=..2]",{
-                `voicechat leave`
-            }))
-        }
+}
+fn update() {
+    for $i in 1 to $:const/MaxCount {
+        $:test/player = $i
+        @at("@n[tag=HouseDoorInside,predicate=clocktower:player_marker]",@as("@a[distance=..2]",@inline(join($i))))
+        @:at("@n[tag=HouseDoorOutside,predicate=clocktower:player_marker]") @:as("@a[distance=..2]") `voicechat leave`
+        
     }
 }

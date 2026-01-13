@@ -1,92 +1,90 @@
-module door {
-    fn door_locks() {
-        for $i in 0 to 12 {
-            $buildingRef = $i
-            $buildingRef -= 1
-            $buildingRef %= $:const/building_count
-            $buildingRef += 1
-            $:test/building = $buildingRef
-            $:test/door = $i
+fn door_locks() {
+    for $i in 0 to 12 {
+        $buildingRef = $i
+        $buildingRef -= 1
+        $buildingRef %= $:const/building_count
+        $buildingRef += 1
+        $:test/building = $buildingRef
+        $:test/door = $i
 
-            $doorLocked = false
-            // not even going to attempt to convert this to the parsed mode...
-            @at("@n[tag=DoorInside,predicate=clocktower:door_id]", {
-                if !@check("entity @p[distance=..2.5,scores={clocktower.building_id=1..},gamemode=!spectator]") {
-                    @at("@n[tag=DoorOutside,predicate=clocktower:door_id]", {
-                        if !@check("entity @p[distance=..2.5,scores={clocktower.last_building_id=1..},gamemode=!spectator]") and @check("entity @n[tag=Building,scores={clocktower.player_count=1..},predicate=clocktower:building_id]") {
-                            $doorLocked = true
-                        }
-                    })
+        $doorLocked = false
+        // not even going to attempt to convert this to the parsed mode...
+        @:at("@n[tag=DoorInside,predicate=clocktower:door_id]") {
+            if !@check("entity @p[distance=..2.5,scores={clocktower.building_id=1..},gamemode=!spectator]") {
+                @:at("@n[tag=DoorOutside,predicate=clocktower:door_id]") {
+                    if !@check("entity @p[distance=..2.5,scores={clocktower.last_building_id=1..},gamemode=!spectator]") and @check("entity @n[tag=Building,scores={clocktower.player_count=1..},predicate=clocktower:building_id]") {
+                        $doorLocked = true
+                    }
+                }
+            }
+        }
+        
+        if $doorLocked {
+            @:at("@n[tag=Door,predicate=clocktower:door_id]") @:rotated(~0, 0) {
+                fill ^-1 ^ ^ ^1 ^2 ^ barrier keep
+                tp @n[tag=LockDisplay,predicate=clocktower:door_id] ~ ~1.5 ~
+            }
+        } else {
+            @:at("@n[tag=Door,predicate=clocktower:door_id]") @:rotated(~0, 0) {
+                fill ^-1 ^ ^ ^1 ^2 ^ air replace barrier 
+            }
+            tp @n[tag=LockDisplay,predicate=clocktower:door_id] @n[tag=Storage]
+        }
+
+    }
+}
+fn exits() {
+    for $i in 1 to $:const/building_count {
+        $:test/building = $i
+        @at("@e[tag=DoorOutside,predicate=clocktower:building_id]",
+            @as("@a[distance=..2,predicate=clocktower:building_id]", {
+                `voicechat leave`
+                if @check("entity @s[tag=!EnteredAsSpectator]") {
+                    $:player_count/[@n[tag=Building,predicate=clocktower:building_id]] -= 1
                 }
             })
-            
-            if $doorLocked {
-                @at("@n[tag=Door,predicate=clocktower:door_id]", @rotated(~0, 0, {
-                    fill ^-1 ^ ^ ^1 ^2 ^ barrier keep
-                    tp @n[tag=LockDisplay,predicate=clocktower:door_id] ~ ~1.5 ~
-                }))
-            } else {
-                @at("@n[tag=Door,predicate=clocktower:door_id]", @rotated(~0, 0, {
-                    fill ^-1 ^ ^ ^1 ^2 ^ air replace barrier 
-                }))
-                tp @n[tag=LockDisplay,predicate=clocktower:door_id] @n[tag=Storage]
-            }
-
-        }
+        )
+        @at("@e[tag=DoorOutside,predicate=clocktower:building_id]", {
+            $:building_id/[@a[distance=..2,predicate=clocktower:building_id]] = 0
+            tag @a[distance=..2] remove EnteredAsSpectator
+            $:last_building_id/[@a[distance=3..5,scores={clocktower.building_id=0,clocktower.last_building_id=1..}]] = 0
+        })
     }
-    fn exits() {
-        for $i in 1 to $:const/building_count {
-            $:test/building = $i
-            @at("@e[tag=DoorOutside,predicate=clocktower:building_id]",
-                @as("@a[distance=..2,predicate=clocktower:building_id]", {
-                    `voicechat leave`
-                    if @check("entity @s[tag=!EnteredAsSpectator]") {
-                        $:player_count/[@n[tag=Building,predicate=clocktower:building_id]] -= 1
-                    }
-                })
-            )
-            @at("@e[tag=DoorOutside,predicate=clocktower:building_id]", {
-                $:building_id/[@a[distance=..2,predicate=clocktower:building_id]] = 0
-                tag @a[distance=..2] remove EnteredAsSpectator
-                $:last_building_id/[@a[distance=3..5,scores={clocktower.building_id=0,clocktower.last_building_id=1..}]] = 0
-            })
-        }
+}
+fn entrances() {
+    for $i in 1 to $:const/building_count {
+        $:test/building = $i
+        @at("@e[tag=DoorInside,predicate=clocktower:building_id]", 
+            @as("@a[distance=..2,predicate=!clocktower:building_id]", @inline(player_enter($i)))
+        )
     }
-    fn entrances() {
-        for $i in 1 to $:const/building_count {
-            $:test/building = $i
-            @at("@e[tag=DoorInside,predicate=clocktower:building_id]", 
-                @as("@a[distance=..2,predicate=!clocktower:building_id]", @inline(player_enter($i)))
-            )
-        }
+}
+// only executes for players joining a building, doesn't repeat while they are inside
+fn player_enter($i) {
+    // make join VC
+    join_building($i)
+    // Increment "players inside" count if we aren't spectator
+    if @check("entity @s[gamemode=!spectator]") {
+        $:player_count/[@n[tag=Building,predicate=clocktower:building_id]] += 1
+    } else {
+        tag @s add EnteredAsSpectator
     }
-    // only executes for players joining a building, doesn't repeat while they are inside
-    fn player_enter($i) {
-        // make join VC
-        join_building($i)
-        // Increment "players inside" count if we aren't spectator
-        if @check("entity @s[gamemode=!spectator]") {
-            $:player_count/[@n[tag=Building,predicate=clocktower:building_id]] += 1
-        } else {
-            tag @s add EnteredAsSpectator
-        }
-        // Assign player to this building
-        $:building_id/[@s] = $i
-        $:last_building_id/[@s] = $i
-    }
-    fn join_building($id) {
-        if $id == 1 {
-            `voicechat join BuildingA`
-        } else if $id == 2 {
-            `voicechat join BuildingB`
-        } else if $id == 3 {
-            `voicechat join BuildingC`
-        } else if $id == 4 {
-            `voicechat join BuildingD`
-        } else if $id == 5 {
-            `voicechat join BuildingE`
-        } else if $id == 6 {
-            `voicechat join BuildingF`
-        }
+    // Assign player to this building
+    $:building_id/[@s] = $i
+    $:last_building_id/[@s] = $i
+}
+fn join_building($id) {
+    if $id == 1 {
+        `voicechat join BuildingA`
+    } else if $id == 2 {
+        `voicechat join BuildingB`
+    } else if $id == 3 {
+        `voicechat join BuildingC`
+    } else if $id == 4 {
+        `voicechat join BuildingD`
+    } else if $id == 5 {
+        `voicechat join BuildingE`
+    } else if $id == 6 {
+        `voicechat join BuildingF`
     }
 }

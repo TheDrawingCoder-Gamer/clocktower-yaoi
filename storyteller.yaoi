@@ -2,10 +2,10 @@ fn become_storyteller() {
   $:storyteller/[*] = false
   clear @a *[custom_data~{for_storyteller:1b}]
   // no causing everything to go off at once
-  @as("@a", :triggers/unset_triggers())
-  @at("@s", {
+  @:as("@a") :triggers/unset_triggers()
+  @:at("@s") {
     gamemode adventure @a[distance=1..]
-  })
+  }
   $:storyteller/[@s] = true
   gamemode creative @s
 

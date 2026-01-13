@@ -1,453 +1,451 @@
-module voting {
-    fn run_vote() {
+fn run_vote() {
+    if $:voting/is_exile {
+        $:voting/player = $:player/[@p[predicate=clocktower:vote_exile]] + 1
+    } else {
+        $:voting/player = $:player/[@p[predicate=clocktower:nominated]] + 1
+    }
+    if $:voting/player > $:const/MaxCount {
+        $:voting/player = 1
+    }
+    $:voting/i = $:const/MaxCount
+    $:data/lock_seat = true
+    $:locked_in/[*] = false
+    vote_step()
+}
+// need to seperate it out here, because schedule
+fn vote_step() {
+
+    $:test/player = $:voting/player
+    @at("@n[tag=VoteMarker,predicate=clocktower:player_marker]", {
+        clone ~ ~-1 ~ ~ ~-1 ~ ~ ~-2 ~ masked move
+    })
+    $:locked_in/[@p[predicate=clocktower:player]] = true
+
+    @at("@n[tag=VoteMarker,predicate=clocktower:player_marker]", {
+        playsound minecraft:block.stone_pressure_plate.click_on ambient @a ~ ~ ~ 200 1 1
+    })
+
+    $rush_vote = true
+    if @check("entity @p[predicate=clocktower:player]") {
+        $rush_vote = false
+    }
+
+    $:voting/i -= 1
+    $:voting/player += 1
+    if $:voting/player > $:const/MaxCount {
+        $:voting/player = 1
+    }
+    
+
+    // When choosing when to "rush" the vote, check the _next_ player as well so they get time to react
+    $:test/player = $:voting/player
+    if @check("entity @p[predicate=clocktower:player]") {
+        $rush_vote = false
+    }
+
+    if $:voting/i == 0 {
+        calculate()
+    } else {
+        if $rush_vote {
+            @spawn(5t,vote_step())
+        } else {
+            @spawn(1s,vote_step())
+        }
+    }
+}
+
+fn update() {
+    for $i in 1 to $:const/MaxCount {
+        $:test/player = $i
+        if !$:locked_in/[@p[predicate=clocktower:player]] {
+            @:at("@n[tag=LeverMarker,predicate=clocktower:player_marker]") {
+                if @is_block(~0, ~0, ~0, "lever[powered=true]") {
+                    ~/update/set()
+                } else if @is_block(~0, ~0, ~0, "lever[powered=false]") or @is_block(~0, ~0, ~0, "air") {
+                    ~/update/unset()
+                } 
+            }
+        }
+
+    }
+}
+
+module update {
+    fn set() {
         if $:voting/is_exile {
-            $:voting/player = $:player/[@p[predicate=clocktower:vote_exile]] + 1
+            execute at @n[tag=VoteMarker,predicate=clocktower:player_marker] positioned ~ ~-1 ~ unless block ~ ~ ~ air run setblock ~ ~ ~ redstone_lamp[lit=true]
         } else {
-            $:voting/player = $:player/[@p[predicate=clocktower:nominated]] + 1
-        }
-        if $:voting/player > $:const/MaxCount {
-            $:voting/player = 1
-        }
-        $:voting/i = $:const/MaxCount
-        $:data/lock_seat = true
-        $:locked_in/[*] = false
-        vote_step()
-    }
-    // need to seperate it out here, because schedule
-    fn vote_step() {
-
-        $:test/player = $:voting/player
-        @at("@n[tag=VoteMarker,predicate=clocktower:player_marker]", {
-            clone ~ ~-1 ~ ~ ~-1 ~ ~ ~-2 ~ masked move
-        })
-        $:locked_in/[@p[predicate=clocktower:player]] = true
-
-        @at("@n[tag=VoteMarker,predicate=clocktower:player_marker]", {
-            playsound minecraft:block.stone_pressure_plate.click_on ambient @a ~ ~ ~ 200 1 1
-        })
-
-        $rush_vote = true
-        if @check("entity @p[predicate=clocktower:player]") {
-            $rush_vote = false
+            execute at @n[tag=VoteMarker,predicate=clocktower:player_marker] positioned ~ ~-1 ~ unless block ~ ~ ~ air run &{:voting/update_player_vote(true)}
         }
 
-        $:voting/i -= 1
-        $:voting/player += 1
-        if $:voting/player > $:const/MaxCount {
-            $:voting/player = 1
-        }
-        
-
-        // When choosing when to "rush" the vote, check the _next_ player as well so they get time to react
-        $:test/player = $:voting/player
-        if @check("entity @p[predicate=clocktower:player]") {
-            $rush_vote = false
-        }
-
-        if $:voting/i == 0 {
-            calculate()
-        } else {
-            if $rush_vote {
-                @spawn("5t",vote_step())
-            } else {
-                @spawn("1s",vote_step())
-            }
-        }
     }
 
-    fn update() {
-        for $i in 1 to $:const/MaxCount {
-            $:test/player = $i
-            if !$:locked_in/[@p[predicate=clocktower:player]] {
-                @at("@n[tag=LeverMarker,predicate=clocktower:player_marker]", {
-                    if @is_block(~0, ~0, ~0, "lever[powered=true]") {
-                        ~/update/set()
-                    } else if @is_block(~0, ~0, ~0, "lever[powered=false]") or @is_block(~0, ~0, ~0, "air") {
-                        ~/update/unset()
-                    } 
-                })
-            }
-
-        }
-    }
-
-    module update {
-        fn set() {
-            if $:voting/is_exile {
-                execute at @n[tag=VoteMarker,predicate=clocktower:player_marker] positioned ~ ~-1 ~ unless block ~ ~ ~ air run setblock ~ ~ ~ redstone_lamp[lit=true]
-            } else {
-                execute at @n[tag=VoteMarker,predicate=clocktower:player_marker] positioned ~ ~-1 ~ unless block ~ ~ ~ air run &{:voting/update_player_vote(true)}
-            }
-
-        }
-
-        fn unset() {
-            if $:voting/is_exile {
-                execute at @n[tag=VoteMarker,predicate=clocktower:player_marker] positioned ~ ~-1 ~ unless block ~ ~ ~ air run setblock ~ ~ ~ redstone_lamp[lit=false]
-            } else {
-                execute at @n[tag=VoteMarker,predicate=clocktower:player_marker] positioned ~ ~-1 ~ unless block ~ ~ ~ air run &{:voting/update_player_vote(false)}
-            }
-        }
-    }
-
-    fn final_test() {
-        for $i in 1 to $:const/MaxCount {
-            $:test/player = $i
-            execute at @n[tag=VoteMarker,predicate=clocktower:player_marker] positioned ~ ~-2 ~ if &{test_vote_block()} run scoreboard players set &{$:voted/[@p[predicate=clocktower:player]]} 1
-        }
-    }
-
-    fn live_test() {
-        for $i in 1 to $:const/MaxCount {
-            $:test/player = $i
-            $player_voted = false
-            execute at @n[tag=VoteMarker,predicate=clocktower:player_marker] positioned ~ ~-1 ~ if &{test_vote_block()} run scoreboard players set &{$player_voted} 1
-            execute at @n[tag=VoteMarker,predicate=clocktower:player_marker] positioned ~ ~-2 ~ if &{test_vote_block()} run scoreboard players set &{$player_voted} 1
-
-            $:votes/[@p[predicate=clocktower:player]] = $player_voted
-        }
-    }
-
-    fn calculate() {
+    fn unset() {
         if $:voting/is_exile {
-            calc_exile()
+            execute at @n[tag=VoteMarker,predicate=clocktower:player_marker] positioned ~ ~-1 ~ unless block ~ ~ ~ air run setblock ~ ~ ~ redstone_lamp[lit=false]
         } else {
-            $:voting/result = calc_inner()
-            $:nominated/[*] = false
-            ask_to_publish()
+            execute at @n[tag=VoteMarker,predicate=clocktower:player_marker] positioned ~ ~-1 ~ unless block ~ ~ ~ air run &{:voting/update_player_vote(false)}
         }
     }
+}
 
-    fn change_to_exile() {
-        $:voting/is_exile = true
-        execute as @e[tag=VoteMarker] at @s run setblock ~ ~-1 ~ redstone_lamp[lit=false]
-        execute as @e[tag=LeverMarker] at @s run setblock ~ ~ ~ lever[powered=false,face=floor,facing=north]
+fn final_test() {
+    for $i in 1 to $:const/MaxCount {
+        $:test/player = $i
+        execute at @n[tag=VoteMarker,predicate=clocktower:player_marker] positioned ~ ~-2 ~ if &{test_vote_block()} run scoreboard players set &{$:voted/[@p[predicate=clocktower:player]]} 1
+    }
+}
+
+fn live_test() {
+    for $i in 1 to $:const/MaxCount {
+        $:test/player = $i
+        $player_voted = false
+        execute at @n[tag=VoteMarker,predicate=clocktower:player_marker] positioned ~ ~-1 ~ if &{test_vote_block()} run scoreboard players set &{$player_voted} 1
+        execute at @n[tag=VoteMarker,predicate=clocktower:player_marker] positioned ~ ~-2 ~ if &{test_vote_block()} run scoreboard players set &{$player_voted} 1
+
+        $:votes/[@p[predicate=clocktower:player]] = $player_voted
+    }
+}
+
+fn calculate() {
+    if $:voting/is_exile {
+        calc_exile()
+    } else {
+        $:voting/result = calc_inner()
+        $:nominated/[*] = false
+        ask_to_publish()
+    }
+}
+
+fn change_to_exile() {
+    $:voting/is_exile = true
+    execute as @e[tag=VoteMarker] at @s run setblock ~ ~-1 ~ redstone_lamp[lit=false]
+    execute as @e[tag=LeverMarker] at @s run setblock ~ ~ ~ lever[powered=false,face=floor,facing=north]
+}
+
+fn full_reset() {
+    $:voting/marked = -1
+    $:marked/[*] = false
+    clear @a minecraft:black_banner
+    tp @e[tag=Mark] @n[tag=Storage]
+    reset()
+}
+
+fn reset() {
+    if !$:voting/is_exile {
+        reset_ghost_votes()
     }
 
-    fn full_reset() {
-        $:voting/marked = -1
-        $:marked/[*] = false
-        clear @a minecraft:black_banner
-        tp @e[tag=Mark] @n[tag=Storage]
-        reset()
+    $:locked_in/[*] = false
+
+    for $i in 1 to $:const/MaxCount {
+        $:test/player = $i
+        execute at @n[tag=VoteMarker,predicate=clocktower:player_marker] positioned ~ ~-2 ~ run &{update_player_vote(false)}
+        execute at @n[tag=LeverMarker,predicate=clocktower:player_marker] run &{update_player_lever()}
     }
 
-    fn reset() {
-        if !$:voting/is_exile {
-            reset_ghost_votes()
-        }
+    execute as @e[tag=VoteMarker] at @s run clone ~ ~-2 ~ ~ ~-2 ~ ~ ~-1 ~ masked move
+}
 
-        $:locked_in/[*] = false
-
-        for $i in 1 to $:const/MaxCount {
-            $:test/player = $i
-            execute at @n[tag=VoteMarker,predicate=clocktower:player_marker] positioned ~ ~-2 ~ run &{update_player_vote(false)}
-            execute at @n[tag=LeverMarker,predicate=clocktower:player_marker] run &{update_player_lever()}
-        }
-
-        execute as @e[tag=VoteMarker] at @s run clone ~ ~-2 ~ ~ ~-2 ~ ~ ~-1 ~ masked move
+fn reset_ghost_votes() {
+    for $i in 1 to $:const/MaxCount {
+        $:test/player = $i
+        execute at @n[tag=VoteMarker,predicate=clocktower:player_marker] as @p[predicate=clocktower:player,scores={clocktower.alive=0}] positioned ~ ~-2 ~ if &{test_vote_block()} run scoreboard players set @s clocktower.used_vote 1
     }
+}
 
-    fn reset_ghost_votes() {
-        for $i in 1 to $:const/MaxCount {
-            $:test/player = $i
-            execute at @n[tag=VoteMarker,predicate=clocktower:player_marker] as @p[predicate=clocktower:player,scores={clocktower.alive=0}] positioned ~ ~-2 ~ if &{test_vote_block()} run scoreboard players set @s clocktower.used_vote 1
-        }
-    }
+fn calc_exile() {
+    final_test()
 
-    fn calc_exile() {
-        final_test()
+    $:data/lock_seat = false
+    $:voting/count = 0
+    execute as @a[scores={clocktower.voted=1}] run scoreboard players add &{$:voting/count} 1
 
-        $:data/lock_seat = false
-        $:voting/count = 0
-        execute as @a[scores={clocktower.voted=1}] run scoreboard players add &{$:voting/count} 1
-
-        if $:voting/count < $:voting/majority {
-            tellraw @a [{"text":"","color":"green"},{"score":{"name":"$count","objective":"clocktower.voting"}},{"text":" vote(s) is not enough to exile"}]
-            return
-        }
-        tellraw @a [{"text":"","color":"green"},{"score":{"name":"$count","objective":"clocktower.voting"}},{"text":" vote(s) is enough to exile"}]
-        tellraw @a [{"text":"","color":"green"},{selector:"@p[predicate=clocktower:vote_exile]"},{"text":" is now exiled."}]
-        execute as @p[predicate=clocktower:vote_exile] run function &{:update_self/kill_self}
-        
-        $:vote_exile/[*] = false
-    }
-
-    fn %calc_inner() {
-        final_test()
-
-        $:data/lock_seat = false
-        $:voting/count = 0
-        @as("@a[scores={clocktower.voted}]", {
-            $:voting/count += 1
-        })
-
-        // failed to pass majority
-        if $:voting/count < $:voting/majority {
-            return -1
-        }
-        // failed to beat previous vote
-        if $:voting/count < $:voting/marked {
-            return -2
-        }
-        $:marked/[*] = false
-        // tied vote
-        if $:voting/count == $:voting/marked {
-            return 0
-        }
-        // final case, vote more than previous
-        // has extra machineery
-        $:voting/marked = $:voting/count
-        $:marked/[@p[predicate=clocktower:nominated]] = true
-
-        return 1
-    }
-
-    fn set_vote_info() {
-        $alive_players = 0
-        @as("@a[scores={clocktower.player=1..,clocktower.alive=1}]", {
-            $alive_players += 1
-        })
-        $:voting/majority = ($alive_players + 1) / 2
-
-        // todo: convert this correctly? reeks of "unset"
-        execute unless score &{$:voting/marked} matches 0.. run scoreboard players set &{$:voting/marked} -1
-
-        if $:voting/majority > $:voting/marked {
-            tellraw @a [{"text":"","color":"red"},{"score":{"name":"$majority","objective":"clocktower.voting"}},{"text":" votes are needed for a majority"}]
-        } else {
-            tellraw @a [{"text":"","color":"red"},{"score":{"name":"$marked","objective":"clocktower.voting"}},{"text":" votes are needed to tie, anymore will mark"}]
-        }
-        $:voting/count = 0
-        $:voted/[@a] = 0
-    }
-
-    fn set_exile_info() {
-        $players = 0
-        @as("@a[scores={clocktower.player=1..},predicate=!clocktower:storyteller]", {
-            $players += 1
-        })
-        $:voting/majority = ($players + 1) / 2
-        // Don't touch any marks
-
-        tellraw @a [{text:"",color:"red"},{score:{name:"$majority",objective:"clocktower.voting"}},{text:" votes are needed to exile."}]
-        $:voting/count = 0
-        $:voted/[*] = 0
-    }
-
-    fn ask_to_publish() {
-        // TODO: implement organ grinder
-        // Sans organ grinder and some jank from bureaucrat, thief & banshee, we can always safely autopublish
-        publish_results()
+    if $:voting/count < $:voting/majority {
+        tellraw @a [{"text":"","color":"green"},{"score":{"name":"$count","objective":"clocktower.voting"}},{"text":" vote(s) is not enough to exile"}]
         return
-
-        `tellraw @p[predicate=clocktower:storyteller] ["", "(ST): ", "There were ", {score:{name:"$count",objective:"clocktower.voting"}}, " votes.\n", "These players voted:\n", {selector:"@a[scores={clocktower.voted=1}]"}]`
-        if $:data/always_publish {
-            tellraw @p[predicate=clocktower:storyteller] "You already asked to autopublish, publishing..."
-            publish_vote_results()
-            return
-        }
-
-        if $:voting/result == -1 {
-            tellraw @p[predicate=clocktower:storyteller] ["", "The game thinks that the vote failed due to majority."]
-        } else if $:voting/result == -2 {
-            tellraw @p[predicate=clocktower:storyteller] "The game thinks that the vote didn't beat the previous nomination."
-        } else if $:voting/result == 0 {
-            tellraw @p[predicate=clocktower:storyteller] "The game thinks that the vote tied."
-        } else if $:voting/result == 1 {
-            tellraw @p[predicate=clocktower:storyteller] "The game thinks that the vote passed."
-        }
-        tellraw @p[predicate=clocktower:storyteller] ["What would you like to do (select nothing to silently not publish)?\n",{color:"green",text:"[Publish as is]",click_event:{action:"run_command",command:"/trigger clocktower.publish_results"}}," ",{color:"gold",text:"[Edit Results]",click_event:{action:"run_command",command:"/trigger clocktower.edit_results"}},"\n",{color:"dark_green",text:"[Publish, don't ask again this game]",click_event:{action:"run_command",command:"/trigger clocktower.always_publish_this_game"}}]
     }
+    tellraw @a [{"text":"","color":"green"},{"score":{"name":"$count","objective":"clocktower.voting"}},{"text":" vote(s) is enough to exile"}]
+    tellraw @a [{"text":"","color":"green"},{selector:"@p[predicate=clocktower:vote_exile]"},{"text":" is now exiled."}]
+    execute as @p[predicate=clocktower:vote_exile] run function &{:update_self/kill_self}
+    
+    $:vote_exile/[*] = false
+}
 
-    fn publish_results() {
-        // failed majority
-        if $:voting/result == -1 {
-            tellraw @a [{"text":"","color":"green"},{"score":{"name":"$count","objective":"clocktower.voting"}},{"text":" vote(s) is not enough to mark for execution"}]
-        } else if $:voting/result == -2 {
-            // failed to beat previous
-            tellraw @a [{"text":"","color":"green"},{"score":{"name":"$count","objective":"clocktower.voting"}},{"text":" votes is not enough to beat previous nomination"}]
-        } else if $:voting/result == 0 {
-            // tie
-            tellraw @a [{"text":"","color":"green"},{"score":{"name":"$count","objective":"clocktower.voting"}},{"text":" vote(s) is a tie, no player is marked for execution"}]
+fn %calc_inner() {
+    final_test()
 
-            clear @a minecraft:black_banner
-            tp @e[tag=Mark] @n[tag=Storage]
-        } else {
-            // passed
-            tellraw @a [{"text":"","color":"green"},{"score":{"name":"$count","objective":"clocktower.voting"}},{"text":" votes is enough to mark for execution"}]
+    $:data/lock_seat = false
+    $:voting/count = 0
+    @as("@a[scores={clocktower.voted=1}]", {
+        $:voting/count += 1
+    })
 
-            clear @a minecraft:black_banner
-            $:test/player = $:player/[@p[predicate=clocktower:marked]]
-            give @p[predicate=clocktower:marked] minecraft:black_banner[banner_patterns=[{"pattern":"skull","color":"white"}],custom_name={text:"YOU HAVE BEEN MARKED FOR DEATH",color:"light_purple",italic:false,bold:true}] 1
-            @at("@n[tag=SeatMarker,predicate=clocktower:player_marker]", {
-                tp @n[tag=Mark] ~ ~3 ~
-            })
-
-        }
+    // failed to pass majority
+    if $:voting/count < $:voting/majority {
+        return -1
     }
-
-    fn %test_vote_block() {
-        execute if block ~ ~ ~ waxed_copper_bulb[lit=true] run return 1
-        execute if block ~ ~ ~ waxed_oxidized_copper_bulb[lit=true] run return 1
-        execute if block ~ ~ ~ sea_lantern run return 1
-        execute if block ~ ~ ~ ochre_froglight run return 1
-        execute if block ~ ~ ~ redstone_lamp[lit=true] run return 1
+    // failed to beat previous vote
+    if $:voting/count < $:voting/marked {
+        return -2
+    }
+    $:marked/[*] = false
+    // tied vote
+    if $:voting/count == $:voting/marked {
         return 0
     }
+    // final case, vote more than previous
+    // has extra machineery
+    $:voting/marked = $:voting/count
+    $:marked/[@p[predicate=clocktower:nominated]] = true
 
-    fn update_player_vote($voting) {
-        // this one does indeed need to be a block - its arguments depend on the executor
-        @as("@p[predicate=clocktower:player]", {
-            set_player_vote_block($:alive/[@s], $:used_vote/[@s], $:traveller/[@s], $voting)
-        })
-        if !@check("entity @p[predicate=clocktower:player]") {
-            set_player_vote_block(true, false, false, $voting)
+    return 1
+}
+
+fn set_vote_info() {
+    $alive_players = 0
+    @as("@a[scores={clocktower.player=1..,clocktower.alive=1}]", {
+        $alive_players += 1
+    })
+    $:voting/majority = ($alive_players + 1) / 2
+
+    // todo: convert this correctly? reeks of "unset"
+    execute unless score &{$:voting/marked} matches 0.. run scoreboard players set &{$:voting/marked} -1
+
+    if $:voting/majority > $:voting/marked {
+        tellraw @a [{"text":"","color":"red"},{"score":{"name":"$majority","objective":"clocktower.voting"}},{"text":" votes are needed for a majority"}]
+    } else {
+        tellraw @a [{"text":"","color":"red"},{"score":{"name":"$marked","objective":"clocktower.voting"}},{"text":" votes are needed to tie, anymore will mark"}]
+    }
+    $:voting/count = 0
+    $:voted/[@a] = 0
+}
+
+fn set_exile_info() {
+    $players = 0
+    @as("@a[scores={clocktower.player=1..},predicate=!clocktower:storyteller]", {
+        $players += 1
+    })
+    $:voting/majority = ($players + 1) / 2
+    // Don't touch any marks
+
+    tellraw @a [{text:"",color:"red"},{score:{name:"$majority",objective:"clocktower.voting"}},{text:" votes are needed to exile."}]
+    $:voting/count = 0
+    $:voted/[*] = 0
+}
+
+fn ask_to_publish() {
+    // TODO: implement organ grinder
+    // Sans organ grinder and some jank from bureaucrat, thief & banshee, we can always safely autopublish
+    publish_results()
+    return
+
+    `tellraw @p[predicate=clocktower:storyteller] ["", "(ST): ", "There were ", {score:{name:"$count",objective:"clocktower.voting"}}, " votes.\n", "These players voted:\n", {selector:"@a[scores={clocktower.voted=1}]"}]`
+    if $:data/always_publish {
+        tellraw @p[predicate=clocktower:storyteller] "You already asked to autopublish, publishing..."
+        publish_vote_results()
+        return
+    }
+
+    if $:voting/result == -1 {
+        tellraw @p[predicate=clocktower:storyteller] ["", "The game thinks that the vote failed due to majority."]
+    } else if $:voting/result == -2 {
+        tellraw @p[predicate=clocktower:storyteller] "The game thinks that the vote didn't beat the previous nomination."
+    } else if $:voting/result == 0 {
+        tellraw @p[predicate=clocktower:storyteller] "The game thinks that the vote tied."
+    } else if $:voting/result == 1 {
+        tellraw @p[predicate=clocktower:storyteller] "The game thinks that the vote passed."
+    }
+    tellraw @p[predicate=clocktower:storyteller] ["What would you like to do (select nothing to silently not publish)?\n",{color:"green",text:"[Publish as is]",click_event:{action:"run_command",command:"/trigger clocktower.publish_results"}}," ",{color:"gold",text:"[Edit Results]",click_event:{action:"run_command",command:"/trigger clocktower.edit_results"}},"\n",{color:"dark_green",text:"[Publish, don't ask again this game]",click_event:{action:"run_command",command:"/trigger clocktower.always_publish_this_game"}}]
+}
+
+fn publish_results() {
+    // failed majority
+    if $:voting/result == -1 {
+        tellraw @a [{"text":"","color":"green"},{"score":{"name":"$count","objective":"clocktower.voting"}},{"text":" vote(s) is not enough to mark for execution"}]
+    } else if $:voting/result == -2 {
+        // failed to beat previous
+        tellraw @a [{"text":"","color":"green"},{"score":{"name":"$count","objective":"clocktower.voting"}},{"text":" votes is not enough to beat previous nomination"}]
+    } else if $:voting/result == 0 {
+        // tie
+        tellraw @a [{"text":"","color":"green"},{"score":{"name":"$count","objective":"clocktower.voting"}},{"text":" vote(s) is a tie, no player is marked for execution"}]
+
+        clear @a minecraft:black_banner
+        tp @e[tag=Mark] @n[tag=Storage]
+    } else {
+        // passed
+        tellraw @a [{"text":"","color":"green"},{"score":{"name":"$count","objective":"clocktower.voting"}},{"text":" votes is enough to mark for execution"}]
+
+        clear @a minecraft:black_banner
+        $:test/player = $:player/[@p[predicate=clocktower:marked]]
+        give @p[predicate=clocktower:marked] minecraft:black_banner[banner_patterns=[{"pattern":"skull","color":"white"}],custom_name={text:"YOU HAVE BEEN MARKED FOR DEATH",color:"light_purple",italic:false,bold:true}] 1
+        @:at("@n[tag=SeatMarker,predicate=clocktower:player_marker]") {
+            tp @n[tag=Mark] ~ ~3 ~
+        }
+
+    }
+}
+
+fn %test_vote_block() {
+    execute if block ~ ~ ~ waxed_copper_bulb[lit=true] run return 1
+    execute if block ~ ~ ~ waxed_oxidized_copper_bulb[lit=true] run return 1
+    execute if block ~ ~ ~ sea_lantern run return 1
+    execute if block ~ ~ ~ ochre_froglight run return 1
+    execute if block ~ ~ ~ redstone_lamp[lit=true] run return 1
+    return 0
+}
+
+fn update_player_vote($voting) {
+    // this one does indeed need to be a block - its arguments depend on the executor
+    @:as("@p[predicate=clocktower:player]") {
+        set_player_vote_block($:alive/[@s], $:used_vote/[@s], $:traveller/[@s], $voting)
+    }
+    if !@check("entity @p[predicate=clocktower:player]") {
+        set_player_vote_block(true, false, false, $voting)
+    }
+}
+
+fn update_player_lever() {
+    @:as("@p[predicate=clocktower:player]") {
+        reset_player_lever($:alive/[@s], $:used_vote/[@s])
+    }
+    execute unless entity @p[predicate=clocktower:player] run &@{reset_player_lever(true, false)}
+}
+
+fn reset_player_lever($alive, $used_vote) {
+    if $used_vote {
+        setblock ~ ~ ~ air
+        setblock ~ ~-1 ~ netherite_block
+    } else {
+        setblock ~ ~ ~ lever[powered=false,face=floor,facing=north]
+        if $alive {
+            setblock ~ ~-1 ~ gold_block
+        } else {
+            setblock ~ ~-1 ~ iron_block
         }
     }
+}
 
-    fn update_player_lever() {
-        @as("@p[predicate=clocktower:player]", {
-            reset_player_lever($:alive/[@s], $:used_vote/[@s])
-        })
-        execute unless entity @p[predicate=clocktower:player] run &@{reset_player_lever(true, false)}
-    }
-
-    fn reset_player_lever($alive, $used_vote) {
+fn set_player_vote_block($alive, $used_vote, $traveller, $voting) {
+    if $traveller {
         if $used_vote {
-            setblock ~ ~ ~ air
-            setblock ~ ~-1 ~ netherite_block
-        } else {
-            setblock ~ ~ ~ lever[powered=false,face=floor,facing=north]
-            if $alive {
-                setblock ~ ~-1 ~ gold_block
+            setblock ~ ~ ~ gilded_blackstone
+        } else if $alive {
+            if $voting {
+                setblock ~ ~ ~ ochre_froglight[axis=y]
             } else {
-                setblock ~ ~-1 ~ iron_block
+                setblock ~ ~ ~ stripped_acacia_wood[axis=y]
+            }
+        } else {
+            if $voting {
+                setblock ~ ~ ~ sea_lantern
+            } else {
+                setblock ~ ~ ~ stripped_warped_hyphae[axis=y]
+            }
+        }
+    } else {
+        if $used_vote {
+            setblock ~ ~ ~ obsidian
+        } else if $alive {
+            if $voting {
+                setblock ~ ~ ~ waxed_copper_bulb[lit=true]
+            } else {
+                setblock ~ ~ ~ waxed_copper_bulb[lit=false]
+            }
+        } else {
+            if $voting {
+                setblock ~ ~ ~ waxed_oxidized_copper_bulb[lit=true]
+            } else {
+                setblock ~ ~ ~ waxed_oxidized_copper_bulb[lit=false]
             }
         }
     }
+}
 
-    fn set_player_vote_block($alive, $used_vote, $traveller, $voting) {
-        if $traveller {
-            if $used_vote {
-                setblock ~ ~ ~ gilded_blackstone
-            } else if $alive {
-                if $voting {
-                    setblock ~ ~ ~ ochre_froglight[axis=y]
-                } else {
-                    setblock ~ ~ ~ stripped_acacia_wood[axis=y]
-                }
-            } else {
-                if $voting {
-                    setblock ~ ~ ~ sea_lantern
-                } else {
-                    setblock ~ ~ ~ stripped_warped_hyphae[axis=y]
-                }
-            }
-        } else {
-            if $used_vote {
-                setblock ~ ~ ~ obsidian
-            } else if $alive {
-                if $voting {
-                    setblock ~ ~ ~ waxed_copper_bulb[lit=true]
-                } else {
-                    setblock ~ ~ ~ waxed_copper_bulb[lit=false]
-                }
-            } else {
-                if $voting {
-                    setblock ~ ~ ~ waxed_oxidized_copper_bulb[lit=true]
-                } else {
-                    setblock ~ ~ ~ waxed_oxidized_copper_bulb[lit=false]
-                }
-            }
-        }
+
+module results {
+    fn edit() {
+        args = {p1:0b,p2:0b,p3:0b,p4:0b,p5:0b,p6:0b,p7:0b,p8:0b,p9:0b,p10:0b,p11:0b,p12:0b}
+
+        
+        @store_from(args.p1, byte, 1.0, $:voted/[@p[scores={clocktower.player=1}]])
+        @store_from(args.p2, byte, 1.0, $:voted/[@p[scores={clocktower.player=2}]])
+        @store_from(args.p3, byte, 1.0, $:voted/[@p[scores={clocktower.player=3}]])
+        @store_from(args.p4, byte, 1.0, $:voted/[@p[scores={clocktower.player=4}]])
+        @store_from(args.p5, byte, 1.0, $:voted/[@p[scores={clocktower.player=5}]])
+        @store_from(args.p6, byte, 1.0, $:voted/[@p[scores={clocktower.player=6}]])
+        @store_from(args.p7, byte, 1.0, $:voted/[@p[scores={clocktower.player=7}]])
+        @store_from(args.p8, byte, 1.0, $:voted/[@p[scores={clocktower.player=8}]])
+        @store_from(args.p9, byte, 1.0, $:voted/[@p[scores={clocktower.player=9}]])
+        @store_from(args.p10, byte, 1.0, $:voted/[@p[scores={clocktower.player=10}]])
+        @store_from(args.p11, byte, 1.0, $:voted/[@p[scores={clocktower.player=11}]])
+        @store_from(args.p12, byte, 1.0, $:voted/[@p[scores={clocktower.player=12}]])
+
+
+        @entity("@n[tag=TextScratch]").text = ["",
+            {selector:"@p[scores={clocktower.player=1}]"},
+            {selector:"@p[scores={clocktower.player=2}]"},
+            {selector:"@p[scores={clocktower.player=3}]"},
+            {selector:"@p[scores={clocktower.player=4}]"},
+            {selector:"@p[scores={clocktower.player=5}]"},
+            {selector:"@p[scores={clocktower.player=6}]"},
+            {selector:"@p[scores={clocktower.player=7}]"},
+            {selector:"@p[scores={clocktower.player=8}]"},
+            {selector:"@p[scores={clocktower.player=9}]"},
+            {selector:"@p[scores={clocktower.player=10}]"},
+            {selector:"@p[scores={clocktower.player=11}]"},
+            {selector:"@p[scores={clocktower.player=12}]"}
+        ]
+
+
+
+        // TODO: someway to NOT depend on a storage for defaults?
+        edit_show(
+            args.p1,
+            args.p2,
+            args.p3,
+            args.p4,
+            args.p5,
+            args.p6,
+            args.p7,
+            args.p8,
+            args.p9,
+            args.p10,
+            args.p11,
+            args.p12,
+            @entity("@n[tag=TextScratch]").text.extra[0],
+            @entity("@n[tag=TextScratch]").text.extra[1],
+            @entity("@n[tag=TextScratch]").text.extra[2],
+            @entity("@n[tag=TextScratch]").text.extra[3],
+            @entity("@n[tag=TextScratch]").text.extra[4],
+            @entity("@n[tag=TextScratch]").text.extra[5],
+            @entity("@n[tag=TextScratch]").text.extra[6],
+            @entity("@n[tag=TextScratch]").text.extra[7],
+            @entity("@n[tag=TextScratch]").text.extra[8],
+            @entity("@n[tag=TextScratch]").text.extra[9],
+            @entity("@n[tag=TextScratch]").text.extra[10],
+            @entity("@n[tag=TextScratch]").text.extra[11]
+        )
     }
-
-
-    module results {
-        fn edit() {
-            args = {p1:0b,p2:0b,p3:0b,p4:0b,p5:0b,p6:0b,p7:0b,p8:0b,p9:0b,p10:0b,p11:0b,p12:0b}
-
-            
-            @store_from(args.p1, byte, 1.0, $:voted/[@p[scores={clocktower.player=1}]])
-            @store_from(args.p2, byte, 1.0, $:voted/[@p[scores={clocktower.player=2}]])
-            @store_from(args.p3, byte, 1.0, $:voted/[@p[scores={clocktower.player=3}]])
-            @store_from(args.p4, byte, 1.0, $:voted/[@p[scores={clocktower.player=4}]])
-            @store_from(args.p5, byte, 1.0, $:voted/[@p[scores={clocktower.player=5}]])
-            @store_from(args.p6, byte, 1.0, $:voted/[@p[scores={clocktower.player=6}]])
-            @store_from(args.p7, byte, 1.0, $:voted/[@p[scores={clocktower.player=7}]])
-            @store_from(args.p8, byte, 1.0, $:voted/[@p[scores={clocktower.player=8}]])
-            @store_from(args.p9, byte, 1.0, $:voted/[@p[scores={clocktower.player=9}]])
-            @store_from(args.p10, byte, 1.0, $:voted/[@p[scores={clocktower.player=10}]])
-            @store_from(args.p11, byte, 1.0, $:voted/[@p[scores={clocktower.player=11}]])
-            @store_from(args.p12, byte, 1.0, $:voted/[@p[scores={clocktower.player=12}]])
-
-
-            @entity("@n[tag=TextScratch]").text = ["",
-                {selector:"@p[scores={clocktower.player=1}]"},
-                {selector:"@p[scores={clocktower.player=2}]"},
-                {selector:"@p[scores={clocktower.player=3}]"},
-                {selector:"@p[scores={clocktower.player=4}]"},
-                {selector:"@p[scores={clocktower.player=5}]"},
-                {selector:"@p[scores={clocktower.player=6}]"},
-                {selector:"@p[scores={clocktower.player=7}]"},
-                {selector:"@p[scores={clocktower.player=8}]"},
-                {selector:"@p[scores={clocktower.player=9}]"},
-                {selector:"@p[scores={clocktower.player=10}]"},
-                {selector:"@p[scores={clocktower.player=11}]"},
-                {selector:"@p[scores={clocktower.player=12}]"}
-            ]
-
-
-
-            // TODO: someway to NOT depend on a storage for defaults?
-            edit_show(
-                args.p1,
-                args.p2,
-                args.p3,
-                args.p4,
-                args.p5,
-                args.p6,
-                args.p7,
-                args.p8,
-                args.p9,
-                args.p10,
-                args.p11,
-                args.p12,
-                @entity("@n[tag=TextScratch]").text.extra[0],
-                @entity("@n[tag=TextScratch]").text.extra[1],
-                @entity("@n[tag=TextScratch]").text.extra[2],
-                @entity("@n[tag=TextScratch]").text.extra[3],
-                @entity("@n[tag=TextScratch]").text.extra[4],
-                @entity("@n[tag=TextScratch]").text.extra[5],
-                @entity("@n[tag=TextScratch]").text.extra[6],
-                @entity("@n[tag=TextScratch]").text.extra[7],
-                @entity("@n[tag=TextScratch]").text.extra[8],
-                @entity("@n[tag=TextScratch]").text.extra[9],
-                @entity("@n[tag=TextScratch]").text.extra[10],
-                @entity("@n[tag=TextScratch]").text.extra[11]
-            )
-        }
-        fn edit_show(%p1,%p2,%p3,%p4,%p5,%p6,%p7,%p8,%p9,%p10,%p11,%p12,
-                    %p1Name,%p2Name,%p3Name,%p4Name,%p5Name,%p6Name,%p7Name,%p8Name,%p9Name,%p10Name,%p11Name,%p12Name) {
-            // my magnum opus...
-            `dialog show @s {type:"minecraft:multi_action",title:"Edit Results",inputs:[
-                {type:"minecraft:boolean",key:"p1",label:["1 ",%p1Name],initial:&{%p1}b,on_true:"1",on_false:"0"},
-                {type:"minecraft:boolean",key:"p2",label:["2 ",%p2Name],initial:&{%p2}b,on_true:"1",on_false:"0"},
-                {type:"minecraft:boolean",key:"p3",label:["3 ",%p3Name],initial:&{%p3}b,on_true:"1",on_false:"0"},
-                {type:"minecraft:boolean",key:"p4",label:["4 ",%p4Name],initial:&{%p4}b,on_true:"1",on_false:"0"},
-                {type:"minecraft:boolean",key:"p5",label:["5 ",%p5Name],initial:&{%p5}b,on_true:"1",on_false:"0"},
-                {type:"minecraft:boolean",key:"p6",label:["6 ",%p6Name],initial:&{%p6}b,on_true:"1",on_false:"0"},
-                {type:"minecraft:boolean",key:"p7",label:["7 ",%p7Name],initial:&{%p7}b,on_true:"1",on_false:"0"},
-                {type:"minecraft:boolean",key:"p8",label:["8 ",%p8Name],initial:&{%p8}b,on_true:"1",on_false:"0"},
-                {type:"minecraft:boolean",key:"p9",label:["9 ",%p9Name],initial:&{%p9}b,on_true:"1",on_false:"0"},
-                {type:"minecraft:boolean",key:"p10",label:["10 ",%p10Name],initial:&{%p10}b,on_true:"1",on_false:"0"},
-                {type:"minecraft:boolean",key:"p11",label:["11 ",%p11Name],initial:&{%p11}b,on_true:"1",on_false:"0"},
-                {type:"minecraft:boolean",key:"p12",label:["12 ",%p12Name],initial:&{%p12}b,on_true:"1",on_false:"0"}
-                ],pause:0b,exit_action:{label:"Cancel"},columns:2,actions:[
-                    {label:"Save & Publish",action:{type:"minecraft:run_command",command:"trigger clocktower.save_publish_edits"}},
-                    {label:"Save Only",action:{type:"minecraft:run_command",command:"trigger clocktower.save_edits"}}
-                ]}`
-        }
+    fn edit_show(%p1,%p2,%p3,%p4,%p5,%p6,%p7,%p8,%p9,%p10,%p11,%p12,
+                %p1Name,%p2Name,%p3Name,%p4Name,%p5Name,%p6Name,%p7Name,%p8Name,%p9Name,%p10Name,%p11Name,%p12Name) {
+        // my magnum opus...
+        `dialog show @s {type:"minecraft:multi_action",title:"Edit Results",inputs:[
+            {type:"minecraft:boolean",key:"p1",label:["1 ",%p1Name],initial:&{%p1}b,on_true:"1",on_false:"0"},
+            {type:"minecraft:boolean",key:"p2",label:["2 ",%p2Name],initial:&{%p2}b,on_true:"1",on_false:"0"},
+            {type:"minecraft:boolean",key:"p3",label:["3 ",%p3Name],initial:&{%p3}b,on_true:"1",on_false:"0"},
+            {type:"minecraft:boolean",key:"p4",label:["4 ",%p4Name],initial:&{%p4}b,on_true:"1",on_false:"0"},
+            {type:"minecraft:boolean",key:"p5",label:["5 ",%p5Name],initial:&{%p5}b,on_true:"1",on_false:"0"},
+            {type:"minecraft:boolean",key:"p6",label:["6 ",%p6Name],initial:&{%p6}b,on_true:"1",on_false:"0"},
+            {type:"minecraft:boolean",key:"p7",label:["7 ",%p7Name],initial:&{%p7}b,on_true:"1",on_false:"0"},
+            {type:"minecraft:boolean",key:"p8",label:["8 ",%p8Name],initial:&{%p8}b,on_true:"1",on_false:"0"},
+            {type:"minecraft:boolean",key:"p9",label:["9 ",%p9Name],initial:&{%p9}b,on_true:"1",on_false:"0"},
+            {type:"minecraft:boolean",key:"p10",label:["10 ",%p10Name],initial:&{%p10}b,on_true:"1",on_false:"0"},
+            {type:"minecraft:boolean",key:"p11",label:["11 ",%p11Name],initial:&{%p11}b,on_true:"1",on_false:"0"},
+            {type:"minecraft:boolean",key:"p12",label:["12 ",%p12Name],initial:&{%p12}b,on_true:"1",on_false:"0"}
+            ],pause:0b,exit_action:{label:"Cancel"},columns:2,actions:[
+                {label:"Save & Publish",action:{type:"minecraft:run_command",command:"trigger clocktower.save_publish_edits"}},
+                {label:"Save Only",action:{type:"minecraft:run_command",command:"trigger clocktower.save_edits"}}
+            ]}`
     }
 }

@@ -1,141 +1,139 @@
-module world_setup {
-    @scoreboard(:alive)
-    @scoreboard(:voted)
-    @scoreboard(:player)
-    @scoreboard(:player_marker)
-    @scoreboard(:building_id)
-    @scoreboard(:last_building_id)
-    @scoreboard(:door_id)
-    @scoreboard(:used_vote)
-    @scoreboard(:votes)
-    @scoreboard(:player_count)
-    @scoreboard(:selected_player)
-    // :troll:
-    @scoreboard(:alive_by_daylight)
-    @scoreboard(:marked)
-    @scoreboard(:storyteller)
-    @scoreboard(:nominated)
-    @scoreboard(:locked_in)
-    @scoreboard(:traveller)
-    @scoreboard(:vote_exile)
-    @scoreboard(:marked_for_exile)
-    @scoreboard(:bureaucrat)
-    @scoreboard(:thief)
-    @scoreboard(:banshee)
-    fn boot() {
-        $:const/building_count = 6
+@scoreboard(:alive)
+@scoreboard(:voted)
+@scoreboard(:player)
+@scoreboard(:player_marker)
+@scoreboard(:building_id)
+@scoreboard(:last_building_id)
+@scoreboard(:door_id)
+@scoreboard(:used_vote)
+@scoreboard(:votes)
+@scoreboard(:player_count)
+@scoreboard(:selected_player)
+// :troll:
+@scoreboard(:alive_by_daylight)
+@scoreboard(:marked)
+@scoreboard(:storyteller)
+@scoreboard(:nominated)
+@scoreboard(:locked_in)
+@scoreboard(:traveller)
+@scoreboard(:vote_exile)
+@scoreboard(:marked_for_exile)
+@scoreboard(:bureaucrat)
+@scoreboard(:thief)
+@scoreboard(:banshee)
+fn boot() {
+    $:const/building_count = 6
 
-        scoreboard objectives modify clocktower.player displayname "Player"
-        scoreboard objectives modify clocktower.votes displayname "Votes"
-        team add Neutral
-        team add Dead
-        team modify Dead color aqua
-        team add Storyteller
-        team modify Storyteller color light_purple
+    scoreboard objectives modify clocktower.player displayname "Player"
+    scoreboard objectives modify clocktower.votes displayname "Votes"
+    team add Neutral
+    team add Dead
+    team modify Dead color aqua
+    team add Storyteller
+    team modify Storyteller color light_purple
 
-        gamerule mobGriefing false
-        gamerule doFireTick false
-        gamerule playersSleepingPercentage 120
+    gamerule mobGriefing false
+    gamerule doFireTick false
+    gamerule playersSleepingPercentage 120
+}
+
+fn set_max_count() {
+    `$scoreboard players set &{$:const/MaxCount} $(max)`
+    $:data/storyteller_id = $:const/MaxCount + 1
+}
+
+fn lever_marker() {
+    summon minecraft:marker ~ ~ ~ {Tags:["LeverMarker"]}
+    `$scoreboard players set @e[type=minecraft:marker,distance=..1] clocktower.player_marker $(player)`
+    `$say created lever marker for player $(player)`
+}
+
+fn house_marker() {
+    `$summon minecraft:marker ~ ~ ~ {Tags:["HouseDoor"],data:{player:$(player)}}`
+    `$scoreboard players set @e[distance=..1] clocktower.player_marker $(player)`
+
+    `$execute rotated ~ 0 run summon minecraft:marker ^ ^ ^1 {Tags:["HouseTp"],data:{player:$(player)}}`
+    `$execute rotated ~ 0 positioned ^ ^ ^1 run scoreboard players set @e[distance=..1,tag=HouseTp] clocktower.player_marker $(player)`
+
+    `$execute rotated ~ 0 run summon minecraft:marker ^ ^ ^2 {Tags:["HouseDoorInside"],data:{player:$(player)}}`
+    `$execute rotated ~ 0 positioned ^ ^ ^2 run scoreboard players set @e[distance=..1,tag=HouseDoorInside] clocktower.player_marker $(player)`
+
+    `$execute rotated ~ 0 run summon minecraft:marker ^ ^ ^-2 {Tags:["HouseDoorOutside"],data:{player:$(player)}}`
+    `$execute rotated ~ 0 positioned ^ ^ ^-2 run scoreboard players set @e[distance=..1] clocktower.player_marker $(player)`
+
+    `$rotate @n[tag=HouseTp,scores={clocktower.player_marker=$(player)}] facing entity @n[tag=HouseDoorInside,scores={clocktower.player_marker=$(player)}] eyes`
+
+
+    `$say created house marker for player $(player)`
+}
+fn door_marker() {
+    summon minecraft:marker ~ ~ ~ {Tags:["Door"]}
+    $buildingRef = 0
+    `$scoreboard players set &{$buildingRef} $(door)`
+    $buildingRef -= 1
+    $buildingRef %= $:const/building_count
+    $buildingRef += 1
+    $:test/building = $buildingRef
+
+    $foundBuilding = false
+    execute as @n[tag=Building,predicate=clocktower:building_id] run scoreboard players set &{$foundBuilding} 1
+    if !$foundBuilding {
+        summon marker ~ ~ ~ {Tags:["Building"]}
+        $:building_id/[@n[tag=Building]] = $buildingRef
     }
 
-    fn set_max_count() {
-        `$scoreboard players set &{$:const/MaxCount} $(max)`
-        $:data/storyteller_id = $:const/MaxCount + 1
+    $:building_id/[@e[type=marker,distance=..1]] = $buildingRef
+    `$scoreboard players set @e[type=minecraft:marker,distance=..1] clocktower.door_id $(door)`
+    $:player_count/[@e[type=marker,distance=..1]] = 0
+
+    // reorient to viewport
+    tp @n[tag=Door] @p
+    execute rotated ~ 0 run summon minecraft:marker ^ ^ ^2 {Tags:["DoorInside"]}
+    execute rotated ~ 0 positioned ^ ^ ^2 run scoreboard players operation @e[type=minecraft:marker,distance=..1] clocktower.building_id = &{$buildingRef}
+    `$execute rotated ~ 0 positioned ^ ^ ^2 run scoreboard players set @e[type=minecraft:marker,distance=..1] clocktower.door_id $(door)`
+    execute rotated ~ 0 run summon minecraft:marker ^ ^ ^-2 {Tags:["DoorOutside"]}
+    execute rotated ~ 0 positioned ^ ^ ^-2 run scoreboard players operation @e[type=minecraft:marker,distance=..1] clocktower.building_id = &{$buildingRef}
+    `$execute rotated ~ 0 positioned ^ ^ ^-2 run scoreboard players set @e[type=minecraft:marker,distance=..1] clocktower.door_id $(door)`
+    `$say created door marker for door $(door)`
+}
+fn seat_marker() {
+    `$summon minecraft:marker ~ ~ ~ {Tags:["SeatMarker"],data:{player:$(player)}}`
+    `$tp @n[tag=SeatMarker,nbt={data:{player:$(player)}}] @s`
+    `$scoreboard players set @e[type=minecraft:marker,distance=..1] clocktower.player_marker $(player)`
+    `$say created seat marker for player $(player)`
+}
+fn vote_marker() {
+    summon minecraft:marker ~ ~ ~ {Tags:["VoteMarker"]}
+    `$scoreboard players set @e[type=minecraft:marker,distance=..1] clocktower.player_marker $(player)`
+    `$say created vote marker for player $(player)`
+}
+fn role_storage_marker() {
+    `$summon minecraft:marker ~ ~ ~ {Tags:["RoleStorageMarker"],data:{player:$(player)}}`
+    `$scoreboard players set @e[type=minecraft:marker,distance=..1] clocktower.player_marker $(player)`
+    `$say created role storage marker for player $(player)`
+}
+
+fn setup_unplaced() {
+    kill @e[tag=Storage]
+    summon armor_stand ~ ~ ~ {Marker:1b,Tags:["Storage"]}
+    kill @e[tag=Mark]
+    summon minecraft:item_display ~ ~ ~ {Tags:["Mark"],item:{id:"minecraft:black_banner",components:{"minecraft:banner_patterns":[{color:"white",pattern:"minecraft:skull"}]}},item_display:"head",billboard:"vertical"}
+
+    kill @e[tag=TextScratch]
+    summon minecraft:text_display ~ ~ ~ {Tags:["TextScratch"]}
+
+    lock_display/add_all()
+}
+module lock_display {
+    fn add(%door) {
+        summon minecraft:item_display ~ ~ ~ {Tags:["LockDisplay"],item:{id:"minecraft:barrier"},item_display:"none",billboard:"center",data:{door:&{%door}}}
+        scoreboard players set @n[tag=LockDisplay,nbt={data:{door:&{%door}}}] clocktower.door_id &{%door}
+        say summoned lock display &{%door}
     }
-
-    fn lever_marker() {
-        summon minecraft:marker ~ ~ ~ {Tags:["LeverMarker"]}
-        `$scoreboard players set @e[type=minecraft:marker,distance=..1] clocktower.player_marker $(player)`
-        `$say created lever marker for player $(player)`
-    }
-
-    fn house_marker() {
-        `$summon minecraft:marker ~ ~ ~ {Tags:["HouseDoor"],data:{player:$(player)}}`
-        `$scoreboard players set @e[distance=..1] clocktower.player_marker $(player)`
-
-        `$execute rotated ~ 0 run summon minecraft:marker ^ ^ ^1 {Tags:["HouseTp"],data:{player:$(player)}}`
-        `$execute rotated ~ 0 positioned ^ ^ ^1 run scoreboard players set @e[distance=..1,tag=HouseTp] clocktower.player_marker $(player)`
-
-        `$execute rotated ~ 0 run summon minecraft:marker ^ ^ ^2 {Tags:["HouseDoorInside"],data:{player:$(player)}}`
-        `$execute rotated ~ 0 positioned ^ ^ ^2 run scoreboard players set @e[distance=..1,tag=HouseDoorInside] clocktower.player_marker $(player)`
-
-        `$execute rotated ~ 0 run summon minecraft:marker ^ ^ ^-2 {Tags:["HouseDoorOutside"],data:{player:$(player)}}`
-        `$execute rotated ~ 0 positioned ^ ^ ^-2 run scoreboard players set @e[distance=..1] clocktower.player_marker $(player)`
-
-        `$rotate @n[tag=HouseTp,scores={clocktower.player_marker=$(player)}] facing entity @n[tag=HouseDoorInside,scores={clocktower.player_marker=$(player)}] eyes`
-
-
-        `$say created house marker for player $(player)`
-    }
-    fn door_marker() {
-        summon minecraft:marker ~ ~ ~ {Tags:["Door"]}
-        $buildingRef = 0
-        `$scoreboard players set &{$buildingRef} $(door)`
-        $buildingRef -= 1
-        $buildingRef %= $:const/building_count
-        $buildingRef += 1
-        $:test/building = $buildingRef
-
-        $foundBuilding = false
-        execute as @n[tag=Building,predicate=clocktower:building_id] run scoreboard players set &{$foundBuilding} 1
-        if !$foundBuilding {
-            summon marker ~ ~ ~ {Tags:["Building"]}
-            $:building_id/[@n[tag=Building]] = $buildingRef
-        }
-
-        $:building_id/[@e[type=marker,distance=..1]] = $buildingRef
-        `$scoreboard players set @e[type=minecraft:marker,distance=..1] clocktower.door_id $(door)`
-        $:player_count/[@e[type=marker,distance=..1]] = 0
-
-        // reorient to viewport
-        tp @n[tag=Door] @p
-        execute rotated ~ 0 run summon minecraft:marker ^ ^ ^2 {Tags:["DoorInside"]}
-        execute rotated ~ 0 positioned ^ ^ ^2 run scoreboard players operation @e[type=minecraft:marker,distance=..1] clocktower.building_id = &{$buildingRef}
-        `$execute rotated ~ 0 positioned ^ ^ ^2 run scoreboard players set @e[type=minecraft:marker,distance=..1] clocktower.door_id $(door)`
-        execute rotated ~ 0 run summon minecraft:marker ^ ^ ^-2 {Tags:["DoorOutside"]}
-        execute rotated ~ 0 positioned ^ ^ ^-2 run scoreboard players operation @e[type=minecraft:marker,distance=..1] clocktower.building_id = &{$buildingRef}
-        `$execute rotated ~ 0 positioned ^ ^ ^-2 run scoreboard players set @e[type=minecraft:marker,distance=..1] clocktower.door_id $(door)`
-        `$say created door marker for door $(door)`
-    }
-    fn seat_marker() {
-        `$summon minecraft:marker ~ ~ ~ {Tags:["SeatMarker"],data:{player:$(player)}}`
-        `$tp @n[tag=SeatMarker,nbt={data:{player:$(player)}}] @s`
-        `$scoreboard players set @e[type=minecraft:marker,distance=..1] clocktower.player_marker $(player)`
-        `$say created seat marker for player $(player)`
-    }
-    fn vote_marker() {
-        summon minecraft:marker ~ ~ ~ {Tags:["VoteMarker"]}
-        `$scoreboard players set @e[type=minecraft:marker,distance=..1] clocktower.player_marker $(player)`
-        `$say created vote marker for player $(player)`
-    }
-    fn role_storage_marker() {
-        `$summon minecraft:marker ~ ~ ~ {Tags:["RoleStorageMarker"],data:{player:$(player)}}`
-        `$scoreboard players set @e[type=minecraft:marker,distance=..1] clocktower.player_marker $(player)`
-        `$say created role storage marker for player $(player)`
-    }
-
-    fn setup_unplaced() {
-        kill @e[tag=Storage]
-        summon armor_stand ~ ~ ~ {Marker:1b,Tags:["Storage"]}
-        kill @e[tag=Mark]
-        summon minecraft:item_display ~ ~ ~ {Tags:["Mark"],item:{id:"minecraft:black_banner",components:{"minecraft:banner_patterns":[{color:"white",pattern:"minecraft:skull"}]}},item_display:"head",billboard:"vertical"}
-
-        kill @e[tag=TextScratch]
-        summon minecraft:text_display ~ ~ ~ {Tags:["TextScratch"]}
-
-        lock_display/add_all()
-    }
-    module lock_display {
-        fn add(%door) {
-            summon minecraft:item_display ~ ~ ~ {Tags:["LockDisplay"],item:{id:"minecraft:barrier"},item_display:"none",billboard:"center",data:{door:&{%door}}}
-            scoreboard players set @n[tag=LockDisplay,nbt={data:{door:&{%door}}}] clocktower.door_id &{%door}
-            say summoned lock display &{%door}
-        }
-        fn add_all() {
-            kill @e[tag=LockDisplay]
-            for $i in 1 to 12 {
-                add($i)
-            }
+    fn add_all() {
+        kill @e[tag=LockDisplay]
+        for $i in 1 to 12 {
+            add($i)
         }
     }
 }

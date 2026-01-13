@@ -1,54 +1,52 @@
-module execution {
-    fn anvil_start() {
-        @at("@n[tag=ExecutionMarker]", {
-            fill ~ ~59 ~ ~ ~59 ~ anvil
-        })
-    }
-    fn force_execute_self() {
-        $:marked/[*] = false
-        $:marked/[@s] = true
-        execute_marked()
-    }
-    // Does most of the cleanup at end of day as well
-    // Can't be a "execute as" function due to schedule
-    fn execute_marked() {
-        $:voting/marked = -1
+fn anvil_start() {
+    @at("@n[tag=ExecutionMarker]", {
+        fill ~ ~59 ~ ~ ~59 ~ anvil
+    })
+}
+fn force_execute_self() {
+    $:marked/[*] = false
+    $:marked/[@s] = true
+    execute_marked()
+}
+// Does most of the cleanup at end of day as well
+// Can't be a "execute as" function due to schedule
+fn execute_marked() {
+    $:voting/marked = -1
 
-        clear @a minecraft:black_banner
-        tp @n[tag=Mark] @n[tag=Storage]
-        tp @a[predicate=clocktower:marked] @n[tag=ExecutionMarker]
-        // Disable jumping
-        // When the player dies, any attributes they have are reset, so this SHOULD be fine
+    clear @a minecraft:black_banner
+    tp @n[tag=Mark] @n[tag=Storage]
+    tp @a[predicate=clocktower:marked] @n[tag=ExecutionMarker]
+    // Disable jumping
+    // When the player dies, any attributes they have are reset, so this SHOULD be fine
 
-        attribute @p[predicate=clocktower:marked] minecraft:jump_strength modifier add clocktower:execution_freeze -1 add_multiplied_base
+    attribute @p[predicate=clocktower:marked] minecraft:jump_strength modifier add clocktower:execution_freeze -1 add_multiplied_base
 
-        @spawn(4, t, :execution/anvil_start())
-        @spawn(72, t, :execution/kill_executed())
+    @spawn(4t, :execution/anvil_start())
+    @spawn(72t, :execution/kill_executed())
+}
+fn kill_executed() {
+    // just to be safe
+    @as("@p[predicate=clocktower:marked]",{
+        attribute @s minecraft:jump_strength modifier remove clocktower:execution_freeze
+        :update_self/kill_self()
+    })
+}
+fn kill_when_anviled() {
+    @:at("@n[tag=ExecutionMarker]") {
+        spawnpoint @p[dy=2] ~ ~1 ~
     }
-    fn kill_executed() {
-        // just to be safe
-        @as("@p[predicate=clocktower:marked]",{
-            attribute @s minecraft:jump_strength modifier remove clocktower:execution_freeze
-            :update_self/kill_self()
-        })
-    }
-    fn kill_when_anviled() {
-        @at("@n[tag=ExecutionMarker]", {
-            spawnpoint @p[dy=2] ~ ~1 ~
-        })
 
-        $killed_fresh_anvil = false
-        $killed_chipped_anvil = false
-        @store_success($killed_fresh_anvil, {
-            kill @e[type=item,name=Anvil]
-        })
-        @store_success($killed_chipped_anvil, {
-            kill @e[type=item,name="Chipped Anvil"]
-        })
-        if $killed_fresh_anvil or $killed_chipped_anvil {
-            @at("@n[tag=ExecutionMarker]",@as("@p[dy=2]",:update_self/kill_self()))
-        }
-
-    
+    $killed_fresh_anvil = false
+    $killed_chipped_anvil = false
+    @store_success($killed_fresh_anvil, {
+        kill @e[type=item,name=Anvil]
+    })
+    @store_success($killed_chipped_anvil, {
+        kill @e[type=item,name="Chipped Anvil"]
+    })
+    if $killed_fresh_anvil or $killed_chipped_anvil {
+        @:at("@n[tag=ExecutionMarker]") @:as("@p[dy=2]") :update_self/kill_self()
     }
+
+
 }

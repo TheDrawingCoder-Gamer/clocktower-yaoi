@@ -1,5 +1,5 @@
 namespace clocktower {
-  include "./data"
+  use module data
   fn tick() {
     if $:data/lock_seat {
       lock_to_seat()
@@ -21,14 +21,14 @@ namespace clocktower {
 
   fn clock_1s() {
     :timer/second()
-    @spawn("1s", clock_1s())
+    @spawn(1s, clock_1s())
   }
   fn clock_2t() {
     :voting/update()
     :triggers/handle()
     :door/entrances()
     :door/exits()
-    @spawn("2t", clock_2t())
+    @:spawn(2t) clock_2t()
   }
   fn clock_5t() {
     if $:voting/open {
@@ -37,11 +37,11 @@ namespace clocktower {
     :door/door_locks()
     :home/update()
     
-    @spawn("5t", clock_5t())
+    @spawn(5t, clock_5t())
   }
 
 
-  include "./storyteller"
+  use module storyteller
 
 
   fn apply_delayed_kills() {
@@ -109,21 +109,21 @@ namespace clocktower {
     @as("@e[tag=SeatMarker]",:locker/seat_soft_teleport_player())
   }
 
-  include "./timer"
-  include "./triggers"
-  include "./door"
-  include "./home"
-  include "./setup"
-  include "./world_setup"
-  include "./player_roles"
-  include "./update_self"
-  include "./voting"
-  include "./menus"
-  include "./respawn"
-  include "./locker"
-  include "./ghost"
-  include "./execution"
-  include "./books"
+  module timer;
+  module triggers;
+  module door;
+  module home;
+  module setup;
+  module world_setup;
+  module player_roles;
+  module update_self;
+  module voting;
+  module menus;
+  module respawn;
+  module locker;
+  module ghost;
+  module execution;
+  module books;
   module reset {
     fn all_players() {
       @reset("*", :player)
@@ -147,7 +147,7 @@ namespace clocktower {
       // resets EVERYTHING about the game
 
       // Reset vote markers
-      @at("@e[tag=VoteMarker]",@positioned(~0, ~-1, ~0, :voting/set_player_vote_block(true, false, false, false)))
+      @:at("@e[tag=VoteMarker]") @:positioned(~0, ~-1, ~0) :voting/set_player_vote_block(true, false, false, false)
 
 
       // Reset levers
@@ -186,7 +186,7 @@ namespace clocktower {
       tag @s add raycaster
       $~/raycast_limit = 1000
       
-      @at("@s", @anchored("eyes", @positioned(^0,^0,^0.1,raycast())))
+      @:at("@s") @:anchored("eyes") @:positioned(^0,^0,^0.1) raycast()
 
       tag @s remove raycaster
     }
@@ -195,13 +195,13 @@ namespace clocktower {
       $~/raycast_limit -= 1
       $selected_player = -1
 
-      @positioned(~-0.99, ~-0.99, ~-0.99, 
-        @as("@e[dx=0,tag=!raycaster]", @positioned(~0.99, ~0.99, ~0.99,
-          @as("@s[dx=0]", {
-            $selected_player = $:player/[@s]
-          })
-        ))
-      )
+      @:positioned(~-0.99, ~-0.99, ~-0.99)
+      @:as("@e[dx=0,tag=!raycaster]") 
+      @:positioned(~0.99, ~0.99, ~0.99)
+      @:as("@s[dx=0]") {
+        $selected_player = $:player/[@s]
+      }
+        
       $:selected_player/[@s] = $selected_player
       if $:selected_player/[@s] > 0 {
         :menus/select()
