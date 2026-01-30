@@ -6,4 +6,4 @@ To make a new world, you'll need a couple core parts:
 
 * Houses for each player (ideally in the corners of the map)
 
-Nex
+

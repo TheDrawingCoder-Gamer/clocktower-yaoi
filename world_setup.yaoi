@@ -22,7 +22,7 @@
 @scoreboard(:thief)
 @scoreboard(:banshee)
 fn boot() {
-    $:const/building_count = 6
+    set_building_count()
 
     scoreboard objectives modify clocktower.player displayname "Player"
     scoreboard objectives modify clocktower.votes displayname "Votes"
@@ -32,9 +32,14 @@ fn boot() {
     team add Storyteller
     team modify Storyteller color light_purple
 
-    gamerule mobGriefing false
-    gamerule doFireTick false
-    gamerule playersSleepingPercentage 120
+    gamerule mob_griefing false
+    gamerule do_fire_tick false
+    gamerule players_sleeping_percentage 120
+}
+
+fn set_building_count() {
+    $:const/building_count = 6
+    $:const/building_door_count = 12
 }
 
 fn set_max_count() {
@@ -132,7 +137,7 @@ module lock_display {
     }
     fn add_all() {
         kill @e[tag=LockDisplay]
-        for $i in 1 to 12 {
+        for $i in 1 to $:const/building_door_count {
             add($i)
         }
     }

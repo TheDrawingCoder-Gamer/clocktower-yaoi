@@ -6,7 +6,7 @@ fn end_day() {
     :timer/clear()
     // voting phase
     $:timer/phase = 3
-    gamerule doDaylightCycle false
+    gamerule advance_time false
     time set night
     play_bell()
     @spawn_append(1s, play_bell())
@@ -50,12 +50,12 @@ fn start_shared() {
     @store_from(@bossbar(:timer, max), $:timer/seconds_total)
     @store_from(@bossbar(:timer, value), $:timer/seconds_total)
 
-    gamerule doDaylightCycle false
+    gamerule advance_time false
     time set night
     for $n in 0 until $:timer/seconds_total {
         time add 23980
     }
-    gamerule doDaylightCycle true
+    gamerule advance_time true
     $:timer/active = true
     // day phase
     $:timer/phase = 2
@@ -85,7 +85,7 @@ fn start_morning() {
     time set 0
     // morning phase
     $:timer/phase = 1
-    gamerule doDaylightCycle false
+    gamerule advance_time false
     play_bell()
     @:spawn_append(1s) play_bell()
     @spawn_append(2s,play_bell())
@@ -101,7 +101,7 @@ fn start_morning() {
 
 fn set_night() {
     time set midnight
-    gamerule doDaylightCycle false
+    gamerule advance_time false
     // night phase
     $:timer/phase = 4
     tellraw @a ["",{color:"gray",italic:true,text:"Night falls..."},"\n",{text:"Return to your homes for the night."}]
