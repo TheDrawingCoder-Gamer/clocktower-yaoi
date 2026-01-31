@@ -3,6 +3,21 @@ This is a datapack for making custom blood on the clocktower maps.
 It's written in a custom datapack transpiled language - [yaoi](https://github.com/TheDrawingCoder-Gamer/yaoigen).
 To compile make sure to use the latest commit of yaoigen and compile.
 
+
+### Required mods
+
+* Fabric Loader
+* Fabric API
+* Simple Voice Chat
+* Simple Voice Chat Enhanced Groups
+
+Suggested mods:
+
+* Emotecraft
+* Tweakeroo (if you want to use invisibility instead of armor for dead players)
+
+
+
 ### World Setup
 
 A new world will need at least:
@@ -104,3 +119,29 @@ This will expect players to have tweakeroo installed and the renderInvisibleEnti
 You are also always free to edit the code and recompile. If you host an edited version on a public server, or in some public manner
 like for a video, I request that you make the original source available somewhere, like the GPLv3 license requires. Of course if it's a private server for just friends
 I don't particularly care as that's personal use.
+
+### Running the game
+
+If the storyteller is the operator, setting up is easy. Have them run this command:
+
+```
+/function clocktower:become_storyteller
+```
+
+Otherwise an operator will have to give the storyteller their items with this command
+
+```
+/execute as Storyteller_Username run function clocktower:become_storyteller
+```
+
+Where `Storyteller_Username` is their username.
+
+Because of the terms of use of Blood on the Clocktower, you'll need to import the script yourself. You can use the [botcmc_script_importer](https://github.com/TheDrawingCoder-Gamer/botcmc_script_importer) I wrote to do so.
+
+NOTE: Due to the clocktower script tool updating and no alternate data source available yet, you'll currently be unable to use this tool. The developers of the online app have said they
+plan on providing an alternate way to access this information in the future. The terms of use forbid any redistribution of tools that incorporate BotC IP, which I would have to include
+while there is no way to download these.
+
+This outputs 3 commands to make a Script book, a night sheet, and a shulker with all the role tokens.
+
+You can then use the storyteller book to setup the game and assign everyone to their seats.
